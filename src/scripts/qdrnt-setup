@@ -51,6 +51,13 @@ if has_pkg libvirt; then
     # Let virt-manager use the system connection by default
     mkdir -p /etc/profile.d
     echo 'export LIBVIRT_DEFAULT_URI="qemu:///system"' > /etc/profile.d/qdrnt-libvirt.sh
+    # DHCP/DNS from dnsmasq and routed NAT traffic for the default network.
+    # ufw itself is enabled later by gucc@enable_ufw; rules can be added before that.
+    if has_pkg ufw; then
+        ufw allow in on virbr0
+        ufw route allow in on virbr0
+        ufw route allow out on virbr0
+    fi
 fi
 
 # --- NVIDIA: CUDA (+ GPU support in Docker) --------------------------------

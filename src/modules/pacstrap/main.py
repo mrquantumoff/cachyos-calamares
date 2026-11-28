@@ -116,7 +116,7 @@ def run():
         base_packages += ["grub", "grub-hook", "cachyos-grub-theme", "os-prober"]
     elif bootloader == "limine":
         base_packages += ["limine", "limine-entry-tool"]
-    elif bootloader == "refind" or bootloader == "refind-ai":
+    elif bootloader == "refind":
         base_packages += ["refind"]
     elif bootloader == "systemd-boot":
         base_packages += ["systemd-boot-manager"]
@@ -126,7 +126,7 @@ def run():
     # entry is written by the qdrnt-eac script after the bootloader is installed.
     install_eac = (libcalamares.utils.get_target_platform() != "handheld"
                    and os.path.isdir("/sys/firmware/efi")
-                   and bootloader in ("systemd-boot", "limine", "refind", "refind-ai"))
+                   and bootloader in ("systemd-boot", "limine", "refind"))
     if install_eac:
         base_packages += ["linux-cachyos-eac", "systemd-boot-cachyos-signed",
                           "cachyos-eac-signing-key", "sbctl", "sbsigntools",
@@ -159,7 +159,7 @@ def run():
             base_packages += ["snapper", "btrfs-assistant", "limine-snapper-sync" ]
         elif bootloader == "grub":
             base_packages += ["snapper", "btrfs-assistant", "grub-btrfs-support"]
-        elif bootloader == "refind" or bootloader == "refind-ai":
+        elif bootloader == "refind":
             base_packages += ["snapper", "btrfs-assistant", "refind-btrfs" ]
 
     elif is_root_on_bcachefs:

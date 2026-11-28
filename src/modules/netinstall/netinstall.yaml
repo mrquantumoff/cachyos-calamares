@@ -105,6 +105,7 @@
           - bash-completion
           - ffmpegthumbnailer
           - gst-libav
+          - gst-plugin-dav1d
           - gst-plugin-pipewire
           - gst-plugins-bad
           - gst-plugins-ugly
@@ -287,7 +288,6 @@
     - breeze-gtk
     - cachy-update
     - cachyos-emerald-kde-theme-git
-    - cachyos-iridescent-kde
     - cachyos-kde-settings
     - cachyos-nord-kde-theme-git
     - char-white
@@ -319,7 +319,6 @@
     - plasma-pa
     - plasma-systemmonitor
     - plasma-thunderbolt
-    - plymouth-kcm
     - powerdevil
     - plasma-login-manager
     - spectacle
@@ -429,11 +428,11 @@
     - cosmic-workspaces
     - cosmic-viewer
     - notification-daemon
-    - cosmic-greeter
     - xdg-desktop-portal-cosmic
     - xdg-desktop-portal-gtk
     - gnome-keyring
     - xorg-xwayland
+    - gvfs-mtp
 - name: "Printing-Support"
   description: "Support for printing (Cups)"
   platform: "desktop"
@@ -476,3 +475,12 @@
     - espeak-ng
     - mousetweaks
     - orca
+- name: "Plymouth"
+  description: "Splash screen on boot"
+  hidden: false
+  selected: true
+  critical: true
+  packages:
+    - plymouth
+    - cachyos-plymouth-bootanimation
+    - cachyos-plymouth-theme
