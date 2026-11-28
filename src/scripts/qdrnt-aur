@@ -1,0 +1,106 @@
+#!/bin/bash
+# qdrnt: build and install AUR packages on the target at install time.
+# Runs inside the installed system (chroot), after packages@online and chwd.
+# Usage: qdrnt-aur
+#
+# Packages are cloned from the AUR and built here, not shipped prebuilt:
+#   audioclock, seuil-git, and waywallen-display with the plugin for the
+#   installed desktop (COSMIC: layer-shell; KDE: plasma-wallpaper-waywallen;
+#   GNOME: gnome-shell-extension-waywallen). The waywallen daemon itself comes
+#   from Flathub (org.waywallen.waywallen).
+# A failed build is logged and skipped; it never fails the installation.
+set -u
+
+log() { echo "[qdrnt-aur] $*"; }
+has_pkg() { pacman -Qq "$1" &>/dev/null; }
+
+build_user=qdrnt-aur
+workdir=/var/tmp/qdrnt-aur
+installed_deps=()
+
+cleanup() {
+    # Remove the make dependencies we pulled in, if nothing else needs them now.
+    if ((${#installed_deps[@]})); then
+        mapfile -t orphans < <(pacman -Qdtq 2>/dev/null)
+        remove=()
+        for d in "${installed_deps[@]}"; do
+            for o in "${orphans[@]}"; do [[ "$d" == "$o" ]] && remove+=("$d"); done
+        done
+        ((${#remove[@]})) && pacman -Rns --noconfirm "${remove[@]}" || true
+    fi
+    userdel -r "$build_user" &>/dev/null || true
+    rm -rf "$workdir"
+}
+trap cleanup EXIT
+
+# Missing dependencies are installed as root (the build user has no sudo).
+# `pacman -T` honours provides, so rustup already satisfies rust/cargo.
+install_deps() {
+    local srcinfo="$1" missing pkg
+    # Only the pkgbase section (before the first `pkgname =`): split packages'
+    # own runtime depends are resolved by `pacman -U` for the ones we install.
+    mapfile -t missing < <(
+        sed -n '/^pkgname = /q; s/^\s*\(make\|check\)\?depends = //p' "$srcinfo" | sort -u | xargs -r pacman -T
+    )
+    ((${#missing[@]})) || return 0
+    log "installing build dependencies: ${missing[*]}"
+    pacman -S --noconfirm --needed --asdeps "${missing[@]}" || return 1
+    for pkg in "${missing[@]}"; do
+        installed_deps+=("$(pacman -Qq "${pkg%%[<>=]*}" 2>/dev/null | head -n1)")
+    done
+}
+
+# build_aur <pkgbase> <pkgname>...   (pkgnames: split packages to install)
+build_aur() {
+    local base="$1"; shift
+    local dir="$workdir/$base"
+    log "building $base"
+    runuser -u "$build_user" -- git clone --depth 1 "https://aur.archlinux.org/${base}.git" "$dir" \
+        || { log "cloning $base failed"; return 1; }
+    install_deps "$dir/.SRCINFO" || { log "dependencies for $base failed"; return 1; }
+    runuser -u "$build_user" -- bash -c "cd '$dir' && makepkg --noconfirm --nocheck" \
+        || { log "building $base failed"; return 1; }
+    local files=() name f
+    for name in "$@"; do
+        for f in "$dir"/"$name"-[0-9r]*.pkg.tar.zst; do
+            [[ -f "$f" && "$(basename "$f")" =~ ^${name}-[^-]+-[^-]+-[^-]+\.pkg\.tar\.zst$ ]] && files+=("$f")
+        done
+    done
+    ((${#files[@]})) || { log "no packages built for $base"; return 1; }
+    pacman -U --noconfirm "${files[@]}" || { log "installing $base failed"; return 1; }
+}
+
+pacman -S --noconfirm --needed base-devel git || { log "base-devel/git unavailable, skipping AUR packages"; exit 0; }
+
+rm -rf "$workdir"
+mkdir -p "$workdir"
+useradd --system --home-dir "$workdir/home" --create-home "$build_user" || { log "useradd failed"; exit 0; }
+chown "$build_user": "$workdir"
+
+# rustup without a toolchain can't build Rust packages: give the build user one.
+if has_pkg rustup; then
+    runuser -u "$build_user" -- rustup default stable >/dev/null || log "rustup toolchain install failed"
+fi
+
+build_aur audioclock audioclock
+
+if build_aur seuil-git seuil-git; then
+    systemctl --global enable seuil.service || true
+fi
+
+waywallen_pkgs=(waywallen-display)
+if has_pkg plasma-workspace; then
+    waywallen_pkgs+=(plasma-wallpaper-waywallen)
+fi
+if has_pkg gnome-shell; then
+    waywallen_pkgs+=(gnome-shell-extension-waywallen)
+fi
+build_aur waywallen-display "${waywallen_pkgs[@]}"
+
+if has_pkg flatpak; then
+    log "installing the waywallen daemon from flathub"
+    flatpak install --system --noninteractive -y flathub org.waywallen.waywallen \
+        || log "waywallen flatpak install failed"
+fi
+
+exit 0
