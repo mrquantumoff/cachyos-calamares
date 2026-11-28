@@ -199,12 +199,13 @@
           - vim
           - openssh
 - name: "qdrnt applications"
-  description: "Browser, messaging, Proton apps, recording, Flatpak and fonts"
+  description: "Browser, messaging, music, Proton apps, networking, recording, Flatpak and fonts"
   hidden: false
   selected: true
   critical: true
   packages:
-    - helium-browser-bin
+    - zen-browser-bin
+    - cider
     - telegram-desktop
     - discord
     - zed
@@ -217,8 +218,17 @@
     - gpu-screen-recorder-ui
     - flatpak
     - flatseal
+    - cosmic-store
     - kdeconnect
+    - localsend
+    - tailscale
+    - solaar
+    - profile-sync-daemon
     - btrfs-assistant
+    - cachyos-recovery
+    - github-cli
+    - rustup
+    - wl-clipboard
     - ttf-fira-code
     - ttf-firacode-nerd
     - ttf-fira-mono
@@ -226,6 +236,17 @@
     - otf-fira-mono
     - otf-fira-sans
     - otf-firamono-nerd
+- name: "qdrnt creative"
+  description: "GIMP, Krita, Kdenlive, Audacity and mpv"
+  hidden: false
+  selected: true
+  critical: true
+  packages:
+    - gimp
+    - krita
+    - kdenlive
+    - audacity
+    - mpv
 - name: "qdrnt office"
   description: "Euro-Office and LibreOffice Fresh"
   hidden: false

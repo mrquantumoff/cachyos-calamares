@@ -2,6 +2,10 @@
 # Installed to /usr/local/share/qdrnt/qdrnt.zsh and sourced from ~/.zshrc.
 # Put personal settings in ~/.zshrc after the `source` line.
 
+# rustup and `cargo install` binaries (also set for login shells in /etc/profile.d/qdrnt-cargo.sh)
+typeset -U path
+path=("$HOME/.cargo/bin" $path)
+
 # --- oh-my-zsh (system-wide install from oh-my-zsh-git) ---------------------
 export ZSH=/usr/share/oh-my-zsh
 ZSH_THEME="duellj"

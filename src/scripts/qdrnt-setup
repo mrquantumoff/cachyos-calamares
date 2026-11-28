@@ -83,22 +83,60 @@ if has_pkg flatpak; then
         https://dl.flathub.org/repo/flathub.flatpakrepo || log "flathub remote failed"
 fi
 
-# --- Helium as the default browser ------------------------------------------
-if has_pkg helium-browser-bin; then
-    log "setting helium as default browser"
+# --- COSMIC applets from Flathub ---------------------------------------------
+if has_pkg flatpak && has_pkg cosmic-session; then
+    log "installing COSMIC applets from flathub"
+    flatpak install --system --noninteractive -y flathub \
+        com.github.codevardhan.caffeine-applet \
+        com.vintagetechie.CosmicExtAppletCargoWatch \
+        io.github.DrakRosmann.CosmicExtAppletDynamicIsland \
+        io.github.marcelogomes90.cosmic-ext-applet-clip-keep \
+        io.github.nwxnw.cosmic-ext-connected \
+        || log "flatpak applet install failed, continuing"
+fi
+
+# --- Zen as the default browser ---------------------------------------------
+if has_pkg zen-browser-bin; then
+    log "setting zen as default browser"
     mkdir -p /etc/xdg
     cat > /etc/xdg/mimeapps.list <<'EOF'
 [Default Applications]
-x-scheme-handler/http=helium.desktop
-x-scheme-handler/https=helium.desktop
-x-scheme-handler/about=helium.desktop
-x-scheme-handler/unknown=helium.desktop
-text/html=helium.desktop
-application/xhtml+xml=helium.desktop
+x-scheme-handler/http=zen.desktop
+x-scheme-handler/https=zen.desktop
+x-scheme-handler/about=zen.desktop
+x-scheme-handler/unknown=zen.desktop
+text/html=zen.desktop
+application/xhtml+xml=zen.desktop
 EOF
     mkdir -p /etc/environment.d
-    echo "BROWSER=helium-browser" > /etc/environment.d/90-qdrnt-browser.conf
+    echo "BROWSER=zen-browser" > /etc/environment.d/90-qdrnt-browser.conf
 fi
+
+# --- Tailscale, LocalSend, profile-sync-daemon -------------------------------
+if has_pkg tailscale; then
+    log "enabling tailscaled"
+    systemctl enable tailscaled.service
+fi
+if has_pkg localsend && has_pkg ufw; then
+    log "opening the LocalSend port in ufw"
+    ufw allow 53317/tcp comment LocalSend
+    ufw allow 53317/udp comment LocalSend
+fi
+if has_pkg profile-sync-daemon; then
+    log "enabling profile-sync-daemon for all users"
+    systemctl --global enable psd.service
+fi
+
+# --- Rust: ~/.cargo/bin on PATH (rustup, cargo install) ----------------------
+mkdir -p /etc/profile.d
+cat > /etc/profile.d/qdrnt-cargo.sh <<'EOF'
+# qdrnt: binaries from rustup and `cargo install`
+case ":$PATH:" in
+    *":$HOME/.cargo/bin:"*) ;;
+    *) PATH="$HOME/.cargo/bin:$PATH" ;;
+esac
+export PATH
+EOF
 
 # --- zsh: oh-my-zsh + duellj config, default for users created later --------
 if [[ -x /bin/zsh ]]; then

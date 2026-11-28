@@ -1,0 +1,26 @@
+#!/bin/bash
+# qdrnt: third-party pacman repos for the installed system. Runs in the target
+# chroot after pacstrap and before packages@online, so the netinstall groups
+# can install from them.
+#   [cidercollective]: Cider (https://repo.cider.sh/arch)
+set -u
+
+log() { echo "[qdrnt-repos] $*"; }
+
+CIDER_KEY=A0CD6B993438E22634450CDD2A236C3F42A61682
+CIDER_KEYFILE=/etc/calamares/scripts/cider-repo.asc
+
+if ! grep -q '^\[cidercollective\]' /etc/pacman.conf; then
+    log "adding [cidercollective]"
+    printf '\n[cidercollective]\nSigLevel = Required TrustedOnly\nServer = https://repo.cider.sh/arch\n' >> /etc/pacman.conf
+fi
+
+if [[ -r "$CIDER_KEYFILE" ]]; then
+    pacman-key --add "$CIDER_KEYFILE" && pacman-key --lsign-key "$CIDER_KEY" \
+        || log "importing the Cider key failed"
+else
+    log "missing $CIDER_KEYFILE"
+fi
+
+pacman -Sy --noconfirm || log "pacman -Sy failed"
+exit 0
