@@ -4,10 +4,13 @@
 # Usage: qdrnt-aur
 #
 # Packages are cloned from the AUR and built here, not shipped prebuilt:
-#   audioclock, seuil-git, and waywallen-display with the plugin for the
-#   installed desktop (COSMIC: layer-shell; KDE: plasma-wallpaper-waywallen;
-#   GNOME: gnome-shell-extension-waywallen). The waywallen daemon itself comes
-#   from Flathub (org.waywallen.waywallen).
+#   audioclock, seuil-git, zapfast-bin, parabolic, spicetify-cli, and
+#   waywallen-display with the plugin for the installed desktop (COSMIC:
+#   layer-shell; KDE: plasma-wallpaper-waywallen; GNOME:
+#   gnome-shell-extension-waywallen). The waywallen daemon itself comes from
+#   Flathub (org.waywallen.waywallen). On KDE also the KWin effects that the
+#   qdrnt KDE defaults (qdrnt-kde) turn on: kwin-effects-better-blur-dx and
+#   kwin-effect-rounded-corners-git.
 # A failed build is logged and skipped; it never fails the installation.
 set -u
 
@@ -86,6 +89,15 @@ build_aur audioclock audioclock
 
 if build_aur seuil-git seuil-git; then
     systemctl --global enable seuil.service || true
+fi
+
+build_aur zapfast-bin zapfast-bin
+build_aur parabolic parabolic
+build_aur spicetify-cli spicetify-cli
+
+if has_pkg kwin; then
+    build_aur kwin-effects-better-blur-dx kwin-effects-better-blur-dx
+    build_aur kwin-effect-rounded-corners-git kwin-effect-rounded-corners-git
 fi
 
 waywallen_pkgs=(waywallen-display)

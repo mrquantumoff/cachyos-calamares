@@ -199,7 +199,7 @@
           - vim
           - openssh
 - name: "qdrnt applications"
-  description: "Browser, messaging, music, Proton apps, networking, recording, Flatpak and fonts"
+  description: "Browser, messaging, music, Proton apps, networking, recording, system tuning, Flatpak and fonts"
   hidden: false
   selected: true
   critical: true
@@ -226,6 +226,11 @@
     - profile-sync-daemon
     - btrfs-assistant
     - cachyos-recovery
+    - cachy-update
+    - bpftune-git
+    - dmemcg-booster
+    - r-quick-share
+    - dbeaver
     - github-cli
     - rustup
     - wl-clipboard
@@ -278,7 +283,7 @@
     - edk2-ovmf
     - swtpm
 - name: "qdrnt gaming"
-  description: "CachyOS gaming stack, Epic Games launcher, ProtonPlus, MangoHud and GOverlay"
+  description: "CachyOS gaming stack, Epic Games and Heroic launchers, ProtonPlus, MangoHud and GOverlay"
   hidden: false
   selected: true
   critical: true
@@ -286,6 +291,7 @@
     - cachyos-gaming-meta
     - cachyos-gaming-applications
     - epic-games-launcher-bin
+    - heroic-games-launcher
     - protonplus
     - mangohud
     - lib32-mangohud
@@ -307,12 +313,12 @@
     - ark
     - bluedevil
     - breeze-gtk
-    - cachy-update
     - cachyos-emerald-kde-theme-git
-    - cachyos-kde-settings
     - cachyos-nord-kde-theme-git
     - char-white
     - dolphin
+    - dolphin-plugins
+    - discover
     - ffmpegthumbs
     - filelight
     - fwupd
@@ -328,18 +334,24 @@
     - kinfocenter
     - kio-admin
     - konsole
+    - kup
+    - kwi
     - kscreen
     - kwallet-pam
     - kwalletmanager
+    - okular
+    - papirus-icon-theme
     - partitionmanager
     - phonon-qt6-vlc
     - plasma-browser-integration
     - plasma-desktop
     - plasma-firewall
+    - plasma-foreground-booster
     - plasma-nm
     - plasma-pa
     - plasma-systemmonitor
     - plasma-thunderbolt
+    - plasma-vault
     - powerdevil
     - plasma-login-manager
     - spectacle

@@ -60,10 +60,10 @@ if has_pkg libvirt; then
     fi
 fi
 
-# --- NVIDIA: CUDA (+ GPU support in Docker) --------------------------------
+# --- NVIDIA: CUDA and cuDNN (+ GPU support in Docker) --------------------------------
 if has_nvidia_gpu; then
-    log "NVIDIA GPU detected, installing CUDA"
-    cuda_pkgs=(cuda)
+    log "NVIDIA GPU detected, installing CUDA and cuDNN"
+    cuda_pkgs=(cuda cudnn)
     has_pkg docker && cuda_pkgs+=(nvidia-container-toolkit)
     if pacman -S --noconfirm --needed "${cuda_pkgs[@]}"; then
         if has_pkg nvidia-container-toolkit; then
@@ -125,6 +125,27 @@ fi
 if has_pkg profile-sync-daemon; then
     log "enabling profile-sync-daemon for all users"
     systemctl --global enable psd.service
+fi
+
+# --- AppArmor, system tuning and update notifier ------------------------------
+# AppArmor only starts on boot entries whose lsm= lists it: the normal entries
+# do (bootloader kernelParams), the EAC entry sets its own lsm= without it.
+if has_pkg apparmor; then
+    log "enabling apparmor"
+    systemctl enable apparmor.service
+fi
+if has_pkg bpftune-git; then
+    log "enabling bpftune"
+    systemctl enable bpftune.service
+fi
+if has_pkg dmemcg-booster; then
+    log "enabling dmemcg-booster"
+    systemctl enable dmemcg-booster-system.service
+    systemctl --global enable dmemcg-booster-user.service
+fi
+if has_pkg cachy-update; then
+    log "enabling the arch-update timer for all users"
+    systemctl --global enable arch-update.timer
 fi
 
 # --- Rust: ~/.cargo/bin on PATH (rustup, cargo install) ----------------------

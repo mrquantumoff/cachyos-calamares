@@ -1,0 +1,254 @@
+#!/bin/bash
+# qdrnt: KDE Plasma defaults. Runs inside the installed system (chroot) after
+# qdrnt-aur, so it can see which of the AUR KWin effects were built.
+# Usage: qdrnt-kde
+#
+# Everything is a system default, so it applies to every user (also users added
+# later) and anything a user changes in System Settings wins:
+#   - /usr/local/share/plasma/look-and-feel/org.qdrnt.desktop: global theme with
+#     the panel layout (top bar + floating dock) and the theme picks (Breeze
+#     Dark, Papirus-Dark icons, Breeze cursors). Plasma copies its `defaults`
+#     into ~/.config/kdedefaults on login and runs its layout script for users
+#     without a panel layout yet. Missing parts fall back to Breeze.
+#   - /etc/xdg/kdeglobals, kwinrc, breezerc: fonts, accent colour from the
+#     wallpaper, Breeze Dark colours, KWin effects and window borders.
+#   - /etc/xdg/autostart: the waywallen daemon, when its wallpaper is used.
+set -u
+
+log() { echo "[qdrnt-kde] $*"; }
+has_pkg() { pacman -Qq "$1" &>/dev/null; }
+
+has_pkg plasma-workspace || { log "Plasma not installed, skipping"; exit 0; }
+
+lnf=org.qdrnt.desktop
+lnf_dir="/usr/local/share/plasma/look-and-feel/$lnf"
+log "installing the $lnf global theme"
+mkdir -p "$lnf_dir/contents/layouts"
+
+cat > "$lnf_dir/metadata.json" <<'EOF'
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [{ "Name": "qdrnt" }],
+        "Category": "",
+        "Description": "Breeze Dark with Papirus-Dark icons, a top bar with a centred clock and a floating dock",
+        "Id": "org.qdrnt.desktop",
+        "License": "GPLv2+",
+        "Name": "qdrnt"
+    }
+}
+EOF
+
+icon_theme=breeze-dark
+has_pkg papirus-icon-theme && icon_theme=Papirus-Dark
+
+cat > "$lnf_dir/contents/defaults" <<EOF
+[kdeglobals][KDE]
+widgetStyle=Breeze
+
+[kdeglobals][General]
+ColorScheme=BreezeDark
+
+[kdeglobals][Icons]
+Theme=$icon_theme
+
+[plasmarc][Theme]
+name=default
+
+[kcminputrc][Mouse]
+cursorTheme=breeze_cursors
+
+[kwinrc][org.kde.kdecoration2]
+library=org.kde.breeze
+theme=Breeze
+
+[ksplashrc][KSplash]
+Theme=org.kde.breeze.desktop
+EOF
+
+cat > "$lnf_dir/contents/layouts/org.kde.plasma.desktop-layout.js" <<'EOF'
+// qdrnt layout: a top bar (workspaces, app menu, centred clock, tray, power)
+// and a floating dock at the bottom that moves away from windows.
+
+var LAUNCHERS = [
+    "zen.desktop",
+    "org.kde.kwi.desktop",
+    "discord.desktop",
+    "org.telegram.desktop.desktop",
+    "zapfast.desktop",
+    "cider.desktop",
+    "com.spotify.Client.desktop",
+    "steam.desktop",
+    "com.heroicgameslauncher.hgl.desktop",
+    "epic-games-launcher.desktop",
+    "org.kde.discover.desktop",
+    "proton-pass.desktop",
+    "proton.vpn.app.gtk.desktop",
+    "dev.zed.Zed.desktop",
+    "systemsettings.desktop",
+    "org.kde.dolphin.desktop"
+].map(function (id) { return "applications:" + id; });
+
+panels().forEach(function (p) { p.remove(); });
+
+var WALLPAPER = "@WALLPAPER@";
+if (WALLPAPER) {
+    desktopsForActivity(currentActivity()).forEach(function (d) {
+        d.wallpaperPlugin = WALLPAPER;
+    });
+}
+
+var top = new Panel;
+top.location = "top";
+top.height = 40;
+top.floating = true;
+top.lengthMode = "fill";
+top.hiding = "none";
+top.opacity = "adaptive";
+
+top.addWidget("org.kde.plasma.pager");
+top.addWidget("org.kde.plasma.appmenu");
+top.addWidget("org.kde.plasma.panelspacer");
+
+var clock = top.addWidget("org.kde.plasma.digitalclock");
+clock.currentConfigGroup = ["Appearance"];
+clock.writeConfig("autoFontAndSize", false);
+clock.writeConfig("fontFamily", "Fira Sans");
+clock.writeConfig("fontSize", 14);
+clock.writeConfig("fontStyleName", "Regular");
+clock.writeConfig("fontWeight", 400);
+clock.writeConfig("use24hFormat", 2);
+clock.writeConfig("showDate", true);
+clock.writeConfig("dateDisplayFormat", 1);
+clock.writeConfig("dateFormat", "custom");
+clock.writeConfig("customDateFormat", "MMM d");
+
+top.addWidget("org.kde.plasma.panelspacer");
+top.addWidget("org.kde.plasma.systemtray");
+
+var power = top.addWidget("org.kde.plasma.lock_logout");
+power.currentConfigGroup = ["General"];
+power.writeConfig("show_lockScreen", false);
+power.writeConfig("show_requestLogout", false);
+power.writeConfig("show_requestLogoutScreen", true);
+
+var dock = new Panel;
+dock.location = "bottom";
+dock.height = 50;
+dock.floating = true;
+dock.lengthMode = "fit";
+dock.alignment = "center";
+dock.hiding = "dodgewindows";
+dock.opacity = "opaque";
+
+var menu = dock.addWidget("org.kde.plasma.kickoff");
+menu.currentConfigGroup = ["General"];
+menu.writeConfig("icon", "org.cachyos.hello");
+menu.writeConfig("useCustomButtonImage", true);
+menu.writeConfig("customButtonImage", "org.cachyos.hello");
+menu.globalShortcut = "Meta+A";
+
+var tasks = dock.addWidget("org.kde.plasma.icontasks");
+tasks.currentConfigGroup = ["General"];
+tasks.writeConfig("launchers", LAUNCHERS);
+EOF
+
+# The waywallen wallpaper only if qdrnt-aur managed to build its Plasma plugin
+# and install the daemon from Flathub. The plugin only shows what the daemon
+# sends, so the daemon is started on every login.
+wallpaper=""
+if has_pkg plasma-wallpaper-waywallen && flatpak info --system org.waywallen.waywallen &>/dev/null; then
+    log "using the waywallen wallpaper, starting its daemon on login"
+    wallpaper=org.waywallen.kde
+    # The daemon outlives logout: kill a leftover one, and pass the graphical
+    # session ID so its login-session monitor works.
+    cat > /usr/local/bin/qdrnt-waywallen-daemon <<'EOF'
+#!/bin/sh
+flatpak kill org.waywallen.waywallen 2>/dev/null
+sid=$(loginctl show-user "$(id -u)" -p Display --value)
+exec /usr/bin/flatpak run --branch=stable --arch=x86_64 --env=XDG_SESSION_ID="$sid" \
+  --command=waywallen org.waywallen.waywallen --no-ui
+EOF
+    chmod 755 /usr/local/bin/qdrnt-waywallen-daemon
+    mkdir -p /etc/xdg/autostart
+    cat > /etc/xdg/autostart/org.waywallen.waywallen.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Waywallen
+Comment=Wallpaper Manager for Linux
+Exec=/usr/local/bin/qdrnt-waywallen-daemon
+Icon=org.waywallen.waywallen
+Terminal=false
+StartupNotify=false
+OnlyShowIn=KDE;
+X-Flatpak=org.waywallen.waywallen
+EOF
+fi
+sed -i "s/@WALLPAPER@/$wallpaper/" "$lnf_dir/contents/layouts/org.kde.plasma.desktop-layout.js"
+
+# --- /etc/xdg/kdeglobals ------------------------------------------------------
+log "writing /etc/xdg/kdeglobals"
+font() { echo "Fira Sans,$1,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0"; }
+fonts=()
+wm_font=""
+if has_pkg ttf-fira-sans; then
+    fonts+=("font=$(font 10)" "menuFont=$(font 10)" "toolBarFont=$(font 10)" "smallestReadableFont=$(font 8)")
+    wm_font="activeFont=$(font 10)"
+fi
+if has_pkg ttf-firacode-nerd; then
+    fonts+=("fixed=FiraCode Nerd Font Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0")
+fi
+terminal=()
+if has_pkg kwi; then
+    terminal=("TerminalApplication=kwi" "TerminalService=org.kde.kwi.desktop")
+fi
+{
+    printf '%s\n' "[General]" "ColorScheme=BreezeDark" "accentColorFromWallpaper=true" \
+        "XftAntialias=true" "XftHintStyle=hintslight" "XftSubPixel=none" \
+        "${fonts[@]}" "${terminal[@]}"
+    printf '\n%s\n' "[Icons]" && echo "Theme=$icon_theme"
+    printf '\n%s\n' "[KDE]" && echo "LookAndFeelPackage=$lnf"
+    # Breeze Dark colours, so KDE apps are dark before anything is set per user.
+    awk -v wm_font="$wm_font" '
+        /^[[:space:]]*$/ { next }
+        /^\[/ { keep = ($0 ~ /^\[(ColorEffects|Colors):/ || $0 == "[WM]") }
+        keep { print }
+        keep && $0 == "[WM]" && wm_font != "" { print wm_font }
+    ' /usr/share/color-schemes/BreezeDark.colors | sed 's/^\[/\n[/'
+} > /etc/xdg/kdeglobals
+
+# --- /etc/xdg/kwinrc: effects, borders, Meta opens KRunner --------------------
+log "writing /etc/xdg/kwinrc"
+plugins=()
+blur=()
+corners=()
+if has_pkg kwin-effects-better-blur-dx; then
+    plugins+=("better_blur_dxEnabled=true" "blurEnabled=false")
+    blur=("" "[Effect-better-blur-dx]" "BlurDecorations=true" "BlurDocks=true" "BlurMenus=true"
+          "CornerRadius=16" "NoiseStrength=4" 'WindowClasses=zen\nkwi\nkonsole\ncider')
+fi
+if has_pkg kwin-effect-rounded-corners-git; then
+    plugins+=("kwin4_effect_shapecornersEnabled=true")
+    corners=("" "[Round-Corners]" "ActiveOutlinePalette=0" "ActiveOutlineUseCustom=false"
+             "ActiveOutlineUsePalette=true" "ActiveSecondOutlinePalette=4" "InactiveCornerRadius=16"
+             "InactiveOutlineThickness=0" "InactiveSecondOutlineThickness=0" "OutlineThickness=0"
+             "SecondOutlineThickness=0" "Size=16" "Squircleness=0.6" "UseSquircleShape=false")
+fi
+{
+    printf '%s\n' "[ModifierOnlyShortcuts]" "Meta=org.kde.krunner,/App,,toggleDisplay"
+    printf '%s\n' "" "[org.kde.kdecoration2]" "BorderSize=NoSides" "BorderSizeAuto=false"
+    ((${#plugins[@]})) && printf '\n%s\n' "[Plugins]" && printf '%s\n' "${plugins[@]}"
+    ((${#blur[@]})) && printf '%s\n' "${blur[@]}"
+    ((${#corners[@]})) && printf '%s\n' "${corners[@]}"
+    true
+} > /etc/xdg/kwinrc
+
+# --- /etc/xdg/breezerc: no window outline; corners come from the effect -------
+log "writing /etc/xdg/breezerc"
+{
+    printf '%s\n' "[Common]" "OutlineEnabled=false" "OutlineIntensity=OutlineOff"
+    has_pkg kwin-effect-rounded-corners-git && echo "RoundedCorners=false"
+    true
+} > /etc/xdg/breezerc
+
+exit 0
