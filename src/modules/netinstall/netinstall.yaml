@@ -49,7 +49,12 @@
   selected: true
   packages:
      - zsh
-     - cachyos-zsh-config
+     - oh-my-zsh-git
+     - zsh-autosuggestions
+     - zsh-syntax-highlighting
+     - zsh-completions
+     - fzf
+     - pkgfile
 - name: "Base-devel + Common packages"
   description: "Recommended. Don't change unless you know what you're doing (generic)."
   hidden: false
@@ -296,6 +301,14 @@
     - mangohud
     - lib32-mangohud
     - goverlay
+- name: "qdrnt CUDA"
+  description: "NVIDIA CUDA and cuDNN (opt-in; only useful with an NVIDIA GPU)"
+  hidden: false
+  selected: false
+  critical: false
+  packages:
+    - cuda
+    - cudnn
 - name: "KDE-Desktop"
   description: "KDE-Plasma Desktop - Simple by default, powerful when needed."
   description[de]: "Nutze Plasma, um im Internet zu surfen, mit Kollegen, Freunden und Familie in Kontakt zu bleiben, Verwalte deine Dateien, genieße Musik und Video und sei kreativ und produktiv bei der Arbeit. Tu das alles in einer schönen Umgebung, die sich Deinen Bedürfnissen anpasst, und mit der Sicherheit, dem Schutz der Privatsphäre und dem Seelenfrieden, den die beste Freie Open-Source-Software zu bieten hat."

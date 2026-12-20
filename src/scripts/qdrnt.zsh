@@ -38,9 +38,8 @@ export FZF_BASE=/usr/share/fzf
     command-not-found   # suggests the package for an unknown command (pkgfile)
 )
 
-# zsh-syntax-highlighting (package pulled in by cachyos-zsh-config). It must be
-# loaded before the history-substring-search plugin; with zsh >= 5.9 it no
-# longer needs to be the very last thing sourced.
+# zsh-syntax-highlighting. It must be loaded before the history-substring-search
+# plugin; with zsh >= 5.9 it no longer needs to be the very last thing sourced.
 [[ -r /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] &&
     source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 
@@ -69,7 +68,7 @@ alias cleanup='sudo pacman -Rsn $(pacman -Qtdq)'
 alias fixpacman="sudo rm /var/lib/pacman/db.lck"
 alias jctl="journalctl -p 3 -xb"
 
-# --- zsh-autosuggestions (package pulled in by cachyos-zsh-config) ------------
+# --- zsh-autosuggestions ------------------------------------------------------
 ZSH_AUTOSUGGEST_STRATEGY=(history completion)
 [[ -r /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh ]] &&
     source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh

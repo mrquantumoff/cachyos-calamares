@@ -1,7 +1,7 @@
 #!/bin/bash
 # qdrnt: build and install AUR packages on the target at install time.
 # Runs inside the installed system (chroot), after packages@online and chwd.
-# Usage: qdrnt-aur
+# Usage: qdrnt-aur [username]
 #
 # Packages are cloned from the AUR and built here, not shipped prebuilt:
 #   audioclock, seuil-git, zapfast-bin, parabolic, spicetify-cli, and
@@ -13,6 +13,8 @@
 #   kwin-effect-rounded-corners-git.
 # A failed build is logged and skipped; it never fails the installation.
 set -u
+
+target_user="${1:-}"
 
 log() { echo "[qdrnt-aur] $*"; }
 has_pkg() { pacman -Qq "$1" &>/dev/null; }
@@ -93,7 +95,87 @@ fi
 
 build_aur zapfast-bin zapfast-bin
 build_aur parabolic parabolic
-build_aur spicetify-cli spicetify-cli
+setup_spicetify() {
+    local user="$1"
+    [[ -n "$user" ]] || return 0
+    has_pkg flatpak || return 0
+    flatpak info --system com.spotify.Client &>/dev/null || return 0
+
+    local spotify_dir=/var/lib/flatpak/app/com.spotify.Client/x86_64/stable/active/files/extra/share/spotify
+    if [[ ! -d "$spotify_dir" ]]; then
+        log "Spotify Flatpak directory not found at $spotify_dir, skipping spicetify setup"
+        return 0
+    fi
+
+    local home
+    home="$(getent passwd "$user" | cut -d: -f6)"
+    if [[ -z "$home" || ! -d "$home" ]]; then
+        log "home directory for $user not found, skipping spicetify setup"
+        return 0
+    fi
+
+    log "configuring spicetify for $user (Flatpak Spotify)"
+    chmod a+wr "$spotify_dir"
+    [[ -d "$spotify_dir/Apps" ]] && chmod a+wr -R "$spotify_dir/Apps"
+
+    flatpak override --system --filesystem=xdg-config/spicetify/CustomApps:ro com.spotify.Client || true
+    flatpak override --system --filesystem=xdg-config/spicetify/Extensions:ro com.spotify.Client || true
+    flatpak override --system --filesystem=xdg-config/spicetify/Themes:ro com.spotify.Client || true
+
+    local prefs_dir="$home/.var/app/com.spotify.Client/config/spotify"
+    local prefs_file="$prefs_dir/prefs"
+    local spicetify_cfg="$home/.config/spicetify"
+    runuser -u "$user" -- mkdir -p \
+        "$prefs_dir" \
+        "$spicetify_cfg/CustomApps/marketplace" \
+        "$spicetify_cfg/Extensions" \
+        "$spicetify_cfg/Themes/marketplace"
+    runuser -u "$user" -- touch "$prefs_file"
+
+    # Spicetify Marketplace (latest release)
+    local mp_zip="$workdir/marketplace.zip"
+    if curl -fsSL -o "$mp_zip" \
+        https://github.com/spicetify/marketplace/releases/latest/download/marketplace.zip; then
+        chmod 644 "$mp_zip"
+        runuser -u "$user" -- bsdtar --strip-components=1 -xf "$mp_zip" \
+            -C "$spicetify_cfg/CustomApps/marketplace" \
+            || log "extracting spicetify marketplace failed"
+        printf '[Marketplace]\n' > "$spicetify_cfg/Themes/marketplace/color.ini"
+        chown "$user": "$spicetify_cfg/Themes/marketplace/color.ini"
+    else
+        log "downloading spicetify marketplace failed, continuing"
+    fi
+
+    # Latest versions of user's Spicetify extensions (Beautiful Lyrics, Spicy Lyrics)
+    local exts=()
+    if curl -fsSL -o "$spicetify_cfg/Extensions/beautiful-lyrics.mjs" \
+        https://raw.githubusercontent.com/surfbryce/beautiful-lyrics/main/Extension/Builds/Release/beautiful-lyrics.mjs; then
+        chown "$user": "$spicetify_cfg/Extensions/beautiful-lyrics.mjs"
+        exts+=(beautiful-lyrics.mjs)
+    else
+        log "downloading beautiful-lyrics failed, continuing"
+    fi
+    if curl -fsSL -o "$spicetify_cfg/Extensions/spicy-lyrics.mjs" \
+        https://raw.githubusercontent.com/Spikerko/spicy-lyrics/main/builds/spicy-lyrics.mjs; then
+        chown "$user": "$spicetify_cfg/Extensions/spicy-lyrics.mjs"
+        exts+=(spicy-lyrics.mjs)
+    else
+        log "downloading spicy-lyrics failed, continuing"
+    fi
+
+    runuser -u "$user" -- env HOME="$home" spicetify config spotify_path "$spotify_dir" \
+        && runuser -u "$user" -- env HOME="$home" spicetify config prefs_path "$prefs_file" \
+        && runuser -u "$user" -- env HOME="$home" spicetify config custom_apps marketplace \
+        && runuser -u "$user" -- env HOME="$home" spicetify config current_theme marketplace \
+        && runuser -u "$user" -- env HOME="$home" spicetify config inject_css 1 replace_colors 1 overwrite_assets 0 inject_theme_js 1 \
+        && { ((${#exts[@]} == 0)) || runuser -u "$user" -- env HOME="$home" spicetify config extensions "${exts[@]}"; } \
+        && runuser -u "$user" -- env HOME="$home" spicetify backup apply \
+        || log "spicetify setup for $user failed, continuing"
+}
+
+if build_aur spicetify-cli spicetify-cli; then
+    setup_spicetify "$target_user"
+fi
 
 if has_pkg kwin; then
     build_aur kwin-effects-better-blur-dx kwin-effects-better-blur-dx

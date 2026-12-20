@@ -60,27 +60,27 @@ if has_pkg libvirt; then
     fi
 fi
 
-# --- NVIDIA: CUDA and cuDNN (+ GPU support in Docker) --------------------------------
-if has_nvidia_gpu; then
-    log "NVIDIA GPU detected, installing CUDA and cuDNN"
-    cuda_pkgs=(cuda cudnn)
-    has_pkg docker && cuda_pkgs+=(nvidia-container-toolkit)
-    if pacman -S --noconfirm --needed "${cuda_pkgs[@]}"; then
-        if has_pkg nvidia-container-toolkit; then
-            nvidia-ctk runtime configure --runtime=docker || log "nvidia-ctk configure failed"
-        fi
+# --- NVIDIA: GPU support in Docker (CUDA/cuDNN are opt-in via netinstall) ----
+if has_nvidia_gpu && has_pkg docker; then
+    log "NVIDIA GPU + Docker detected, installing nvidia-container-toolkit"
+    if pacman -S --noconfirm --needed nvidia-container-toolkit; then
+        nvidia-ctk runtime configure --runtime=docker || log "nvidia-ctk configure failed"
     else
-        log "CUDA installation failed, continuing"
+        log "nvidia-container-toolkit installation failed, continuing"
     fi
-else
-    log "no NVIDIA GPU, skipping CUDA"
 fi
 
-# --- Flatpak: add Flathub system-wide --------------------------------------
+# --- Flatpak: add Flathub system-wide and install Spotify --------------------
 if has_pkg flatpak; then
     log "adding flathub"
-    flatpak remote-add --system --if-not-exists flathub \
-        https://dl.flathub.org/repo/flathub.flatpakrepo || log "flathub remote failed"
+    if flatpak remote-add --system --if-not-exists flathub \
+        https://dl.flathub.org/repo/flathub.flatpakrepo; then
+        log "installing Spotify from flathub"
+        flatpak install --system --noninteractive -y flathub com.spotify.Client \
+            || log "Spotify flatpak install failed, continuing"
+    else
+        log "flathub remote failed"
+    fi
 fi
 
 # --- COSMIC applets from Flathub ---------------------------------------------
@@ -127,6 +127,16 @@ if has_pkg profile-sync-daemon; then
     systemctl --global enable psd.service
 fi
 
+# --- Snapshots (Snapper + Limine sync) ----------------------------------------
+if has_pkg snapper; then
+    log "enabling snapper timers"
+    systemctl enable snapper-timeline.timer snapper-cleanup.timer
+fi
+if has_pkg limine-snapper-sync; then
+    log "enabling limine-snapper-sync"
+    systemctl enable limine-snapper-sync.service
+fi
+
 # --- AppArmor, system tuning and update notifier ------------------------------
 # AppArmor only starts on boot entries whose lsm= lists it: the normal entries
 # do (bootloader kernelParams), the EAC entry sets its own lsm= without it.
@@ -146,6 +156,22 @@ fi
 if has_pkg cachy-update; then
     log "enabling the arch-update timer for all users"
     systemctl --global enable arch-update.timer
+fi
+
+# --- MangoHud: default config for the user and /etc/skel ----------------------
+if has_pkg mangohud && [[ -r /etc/calamares/scripts/MangoHud.conf ]]; then
+    log "installing default MangoHud config"
+    mkdir -p /etc/skel/.config/MangoHud
+    grep -v '^output_folder=' /etc/calamares/scripts/MangoHud.conf \
+        > /etc/skel/.config/MangoHud/MangoHud.conf
+    home="$(getent passwd "$user" | cut -d: -f6)"
+    if [[ -n "$home" && -d "$home" ]]; then
+        log_dir="$home/.local/share/goverlay/logs"
+        mkdir -p "$home/.config/MangoHud" "$log_dir"
+        sed "s|@OUTPUT_FOLDER@|$log_dir/|" /etc/calamares/scripts/MangoHud.conf \
+            > "$home/.config/MangoHud/MangoHud.conf"
+        chown -R "$user": "$home/.config/MangoHud" "$home/.local/share/goverlay"
+    fi
 fi
 
 # --- Rust: ~/.cargo/bin on PATH (rustup, cargo install) ----------------------
@@ -186,8 +212,7 @@ ${plugins_line}
 source /usr/local/share/qdrnt/qdrnt.zsh
 
 # Your own settings below."
-        # New users (/etc/skel/.zshrc belongs to cachyos-zsh-config; a package
-        # update may restore the CachyOS version for users created afterwards).
+        # Default for new users created later.
         printf '%s\n' "$zshrc" > /etc/skel/.zshrc
         home="$(getent passwd "$user" | cut -d: -f6)"
         if [[ -n "$home" && -d "$home" ]]; then
