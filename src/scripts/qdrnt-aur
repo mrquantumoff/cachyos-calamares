@@ -4,8 +4,9 @@
 # Usage: qdrnt-aur [username]
 #
 # Packages are cloned from the AUR and built here, not shipped prebuilt:
-#   audioclock, seuil-git, zapfast-bin, parabolic, spicetify-cli, and
-#   waywallen-display with the plugin for the installed desktop (COSMIC:
+#   audioclock, seuil-git, zapfast-bin, parabolic, spicetify-cli,
+#   gearshift-git, and waywallen-display with the plugin for the installed
+#   desktop (COSMIC:
 #   layer-shell; KDE: plasma-wallpaper-waywallen; GNOME:
 #   gnome-shell-extension-waywallen). The waywallen daemon itself comes from
 #   Flathub (org.waywallen.waywallen). On KDE also the KWin effects that the
@@ -95,6 +96,7 @@ fi
 
 build_aur zapfast-bin zapfast-bin
 build_aur parabolic parabolic
+build_aur gearshift-git gearshift-git
 setup_spicetify() {
     local user="$1"
     [[ -n "$user" ]] || return 0
