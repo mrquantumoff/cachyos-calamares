@@ -3,24 +3,31 @@
 # chroot after pacstrap and before packages@online, so the netinstall groups
 # can install from them.
 #   [cidercollective]: Cider (https://repo.cider.sh/arch)
+#   [qdrnt]: the AUR packages qdrnt installs, prebuilt (repo/aur-packages in qdrnt-linux)
 set -u
 
 log() { echo "[qdrnt-repos] $*"; }
 
-CIDER_KEY=A0CD6B993438E22634450CDD2A236C3F42A61682
-CIDER_KEYFILE=/etc/calamares/scripts/cider-repo.asc
+# add_repo <name> <server> <key fingerprint> <key file>
+add_repo() {
+    local name="$1" server="$2" key="$3" keyfile="/etc/calamares/scripts/$4"
+    if ! grep -qxF "[$name]" /etc/pacman.conf; then
+        log "adding [$name]"
+        printf '\n[%s]\nSigLevel = Required TrustedOnly\nServer = %s\n' "$name" "$server" >> /etc/pacman.conf
+    fi
+    if [[ -r "$keyfile" ]]; then
+        pacman-key --add "$keyfile" && pacman-key --lsign-key "$key" \
+            || log "importing the [$name] key failed"
+    else
+        log "missing $keyfile"
+    fi
+}
 
-if ! grep -q '^\[cidercollective\]' /etc/pacman.conf; then
-    log "adding [cidercollective]"
-    printf '\n[cidercollective]\nSigLevel = Required TrustedOnly\nServer = https://repo.cider.sh/arch\n' >> /etc/pacman.conf
-fi
-
-if [[ -r "$CIDER_KEYFILE" ]]; then
-    pacman-key --add "$CIDER_KEYFILE" && pacman-key --lsign-key "$CIDER_KEY" \
-        || log "importing the Cider key failed"
-else
-    log "missing $CIDER_KEYFILE"
-fi
+add_repo cidercollective https://repo.cider.sh/arch \
+    A0CD6B993438E22634450CDD2A236C3F42A61682 cider-repo.asc
+# shellcheck disable=SC2016 # pacman expands $arch
+add_repo qdrnt 'https://s3.usequadrant.dev/qdrnt-repo/$arch' \
+    D9F8B0DCFE15DE45850A12C7B800BF67068EFFD4 qdrnt-repo.asc
 
 pacman -Sy --noconfirm || log "pacman -Sy failed"
 exit 0

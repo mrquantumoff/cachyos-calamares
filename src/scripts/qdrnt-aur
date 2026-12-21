@@ -1,9 +1,10 @@
 #!/bin/bash
-# qdrnt: build and install AUR packages on the target at install time.
+# qdrnt: install AUR packages on the target at install time.
 # Runs inside the installed system (chroot), after packages@online and chwd.
 # Usage: qdrnt-aur [username]
 #
-# Packages are cloned from the AUR and built here, not shipped prebuilt:
+# Packages come prebuilt from the [qdrnt] repo (added by qdrnt-repos), so pacman
+# keeps them updated. Any that the repo can't provide are built from the AUR here:
 #   audioclock, seuil-git, zapfast-bin, parabolic, spicetify-cli,
 #   gearshift-git, and waywallen-display with the plugin for the installed
 #   desktop (COSMIC:
@@ -12,6 +13,7 @@
 #   Flathub (org.waywallen.waywallen). On KDE also the KWin effects that the
 #   qdrnt KDE defaults (qdrnt-kde) turn on: kwin-effects-better-blur-dx and
 #   kwin-effect-rounded-corners-git.
+# The KWin effects are always built here: they must match the installed KWin.
 # A failed build is logged and skipped; it never fails the installation.
 set -u
 
@@ -56,7 +58,16 @@ install_deps() {
     done
 }
 
-# build_aur <pkgbase> <pkgname>...   (pkgnames: split packages to install)
+# install_aur <pkgbase> <pkgname>...   (pkgnames: split packages to install)
+install_aur() {
+    if pacman -S --noconfirm --needed "${@:2}" 2>/dev/null; then
+        log "installed ${*:2} from the repos"
+    else
+        build_aur "$@"
+    fi
+}
+
+# build_aur <pkgbase> <pkgname>...
 build_aur() {
     local base="$1"; shift
     local dir="$workdir/$base"
@@ -88,15 +99,15 @@ if has_pkg rustup; then
     runuser -u "$build_user" -- rustup default stable >/dev/null || log "rustup toolchain install failed"
 fi
 
-build_aur audioclock audioclock
+install_aur audioclock audioclock
 
-if build_aur seuil-git seuil-git; then
+if install_aur seuil-git seuil-git; then
     systemctl --global enable seuil.service || true
 fi
 
-build_aur zapfast-bin zapfast-bin
-build_aur parabolic parabolic
-build_aur gearshift-git gearshift-git
+install_aur zapfast-bin zapfast-bin
+install_aur parabolic parabolic
+install_aur gearshift-git gearshift-git
 setup_spicetify() {
     local user="$1"
     [[ -n "$user" ]] || return 0
@@ -175,7 +186,7 @@ setup_spicetify() {
         || log "spicetify setup for $user failed, continuing"
 }
 
-if build_aur spicetify-cli spicetify-cli; then
+if install_aur spicetify-cli spicetify-cli; then
     setup_spicetify "$target_user"
 fi
 
@@ -191,7 +202,7 @@ fi
 if has_pkg gnome-shell; then
     waywallen_pkgs+=(gnome-shell-extension-waywallen)
 fi
-build_aur waywallen-display "${waywallen_pkgs[@]}"
+install_aur waywallen-display "${waywallen_pkgs[@]}"
 
 if has_pkg flatpak; then
     log "installing the waywallen daemon from flathub"
