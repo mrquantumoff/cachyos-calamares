@@ -11,8 +11,8 @@
 #   layer-shell; KDE: plasma-wallpaper-waywallen; GNOME:
 #   gnome-shell-extension-waywallen). The waywallen daemon itself comes from
 #   Flathub (org.waywallen.waywallen). On KDE also the KWin effects that the
-#   qdrnt KDE defaults (qdrnt-kde) turn on: kwin-effects-better-blur-dx and
-#   kwin-effect-rounded-corners-git.
+#   qdrnt KDE defaults (qdrnt-kde) turn on: kwin-effects-better-blur-dx, and
+#   kwin-effect-rounded-corners-git if the qdrnt-plasma theme can't be installed.
 # The KWin effects are always built here: they must match the installed KWin.
 # A failed build is logged and skipped; it never fails the installation.
 set -u
@@ -64,6 +64,19 @@ install_aur() {
         log "installed ${*:2} from the repos"
     else
         build_aur "$@"
+    fi
+}
+
+# The qdrnt Glass Plasma theme: from the repo, or else the copy carried on the ISO.
+install_theme() {
+    local bundled=/etc/calamares/scripts/qdrnt-plasma.pkg.tar.zst
+    if pacman -S --noconfirm --needed qdrnt-plasma 2>/dev/null; then
+        log "installed qdrnt-plasma from the repos"
+    elif [[ -f "$bundled" ]] && pacman -U --noconfirm "$bundled"; then
+        log "installed qdrnt-plasma from the ISO"
+    else
+        log "installing qdrnt-plasma failed, keeping Breeze"
+        return 1
     fi
 }
 
@@ -192,7 +205,8 @@ fi
 
 if has_pkg kwin; then
     build_aur kwin-effects-better-blur-dx kwin-effects-better-blur-dx
-    build_aur kwin-effect-rounded-corners-git kwin-effect-rounded-corners-git
+    # The theme rounds windows itself; the effect is only for the Breeze fallback.
+    install_theme || build_aur kwin-effect-rounded-corners-git kwin-effect-rounded-corners-git
 fi
 
 waywallen_pkgs=(waywallen-display)

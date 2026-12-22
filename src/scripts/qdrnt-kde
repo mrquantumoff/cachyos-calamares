@@ -6,12 +6,13 @@
 # Everything is a system default, so it applies to every user (also users added
 # later) and anything a user changes in System Settings wins:
 #   - /usr/local/share/plasma/look-and-feel/org.qdrnt.desktop: global theme with
-#     the panel layout (top bar + floating dock) and the theme picks (Breeze
-#     Dark, Papirus-Dark icons, Breeze cursors). Plasma copies its `defaults`
+#     the panel layout (top bar + floating dock) and the theme picks: those of
+#     qdrnt Glass (the qdrnt-plasma package), or Breeze Dark with Papirus-Dark
+#     icons if qdrnt-aur could not install it. Plasma copies its `defaults`
 #     into ~/.config/kdedefaults on login and runs its layout script for users
 #     without a panel layout yet. Missing parts fall back to Breeze.
 #   - /etc/xdg/kdeglobals, kwinrc, breezerc: fonts, accent colour from the
-#     wallpaper, Breeze Dark colours, KWin effects and window borders.
+#     wallpaper, dark colours, KWin effects and window borders.
 #   - /etc/xdg/autostart: the waywallen daemon, when its wallpaper is used.
 set -u
 
@@ -31,7 +32,7 @@ cat > "$lnf_dir/metadata.json" <<'EOF'
     "KPlugin": {
         "Authors": [{ "Name": "qdrnt" }],
         "Category": "",
-        "Description": "Breeze Dark with Papirus-Dark icons, a top bar with a centred clock and a floating dock",
+        "Description": "The qdrnt look with a top bar with a centred clock and a floating dock",
         "Id": "org.qdrnt.desktop",
         "License": "GPLv2+",
         "Name": "qdrnt"
@@ -42,7 +43,19 @@ EOF
 icon_theme=breeze-dark
 has_pkg papirus-icon-theme && icon_theme=Papirus-Dark
 
-cat > "$lnf_dir/contents/defaults" <<EOF
+glass_defaults=/usr/share/plasma/look-and-feel/org.qdrnt.glass.desktop/contents/defaults
+glass=false
+scheme=BreezeDark
+if has_pkg qdrnt-plasma && [[ -f "$glass_defaults" ]]; then
+    log "using the qdrnt Glass theme"
+    glass=true
+    scheme=QdrntGlass
+    cp "$glass_defaults" "$lnf_dir/contents/defaults"
+    # Follows the wallpaper's colours. It also creates the Papirus-qdrnt icon theme
+    # the defaults name, in each user's home.
+    systemctl --global enable qdrnt-adapt.service || log "enabling qdrnt-adapt failed"
+else
+    cat > "$lnf_dir/contents/defaults" <<EOF
 [kdeglobals][KDE]
 widgetStyle=Breeze
 
@@ -65,6 +78,7 @@ theme=Breeze
 [ksplashrc][KSplash]
 Theme=org.kde.breeze.desktop
 EOF
+fi
 
 cat > "$lnf_dir/contents/layouts/org.kde.plasma.desktop-layout.js" <<'EOF'
 // qdrnt layout: a top bar (workspaces, app menu, centred clock, tray, power)
@@ -203,18 +217,20 @@ if has_pkg kwi; then
     terminal=("TerminalApplication=kwi" "TerminalService=org.kde.kwi.desktop")
 fi
 {
-    printf '%s\n' "[General]" "ColorScheme=BreezeDark" "accentColorFromWallpaper=true" \
-        "XftAntialias=true" "XftHintStyle=hintslight" "XftSubPixel=none" \
+    printf '%s\n' "[General]" "ColorScheme=$scheme"
+    # qdrnt-adapt puts the accent in the colour scheme itself.
+    $glass || echo "accentColorFromWallpaper=true"
+    printf '%s\n' "XftAntialias=true" "XftHintStyle=hintslight" "XftSubPixel=none" \
         "${fonts[@]}" "${terminal[@]}"
     printf '\n%s\n' "[Icons]" && echo "Theme=$icon_theme"
     printf '\n%s\n' "[KDE]" && echo "LookAndFeelPackage=$lnf"
-    # Breeze Dark colours, so KDE apps are dark before anything is set per user.
+    # The scheme's colours, so KDE apps are dark before anything is set per user.
     awk -v wm_font="$wm_font" '
         /^[[:space:]]*$/ { next }
         /^\[/ { keep = ($0 ~ /^\[(ColorEffects|Colors):/ || $0 == "[WM]") }
         keep { print }
         keep && $0 == "[WM]" && wm_font != "" { print wm_font }
-    ' /usr/share/color-schemes/BreezeDark.colors | sed 's/^\[/\n[/'
+    ' "/usr/share/color-schemes/$scheme.colors" | sed 's/^\[/\n[/'
 } > /etc/xdg/kdeglobals
 
 # --- /etc/xdg/kwinrc: effects, borders, Meta opens KRunner --------------------
@@ -227,7 +243,7 @@ if has_pkg kwin-effects-better-blur-dx; then
     blur=("" "[Effect-better-blur-dx]" "BlurDecorations=true" "BlurDocks=true" "BlurMenus=true"
           "CornerRadius=16" "NoiseStrength=4" 'WindowClasses=zen\nkwi\nkonsole\ncider')
 fi
-if has_pkg kwin-effect-rounded-corners-git; then
+if ! $glass && has_pkg kwin-effect-rounded-corners-git; then
     plugins+=("kwin4_effect_shapecornersEnabled=true")
     corners=("" "[Round-Corners]" "ActiveOutlinePalette=0" "ActiveOutlineUseCustom=false"
              "ActiveOutlineUsePalette=true" "ActiveSecondOutlinePalette=4" "InactiveCornerRadius=16"
