@@ -6,12 +6,19 @@
 typeset -U path
 path=("$HOME/.cargo/bin" $path)
 
-# --- oh-my-zsh (system-wide install from oh-my-zsh-git) ---------------------
-export ZSH=/usr/share/oh-my-zsh
+# --- oh-my-zsh ----------------------------------------------------------------
+# A git clone in ~/.oh-my-zsh wins and updates itself. Otherwise use the
+# system-wide oh-my-zsh-git package, which pacman updates.
+if [[ -d $HOME/.oh-my-zsh/.git ]]; then
+    export ZSH="$HOME/.oh-my-zsh"
+    zstyle ':omz:update' mode auto
+else
+    export ZSH=/usr/share/oh-my-zsh
+    zstyle ':omz:update' mode disabled
+fi
 ZSH_THEME="duellj"
 ZSH_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/oh-my-zsh"
 [[ -d $ZSH_CACHE_DIR/completions ]] || mkdir -p "$ZSH_CACHE_DIR/completions"
-zstyle ':omz:update' mode disabled   # updated by pacman, not by omz
 DISABLE_MAGIC_FUNCTIONS=true         # don't mangle pasted URLs
 COMPLETION_WAITING_DOTS=true
 HIST_STAMPS="yyyy-mm-dd"
@@ -40,6 +47,9 @@ export FZF_BASE=/usr/share/fzf
 
 # zsh-syntax-highlighting. It must be loaded before the history-substring-search
 # plugin; with zsh >= 5.9 it no longer needs to be the very last thing sourced.
+# Since zsh 5.9.3 the zle option is off until the module is loaded, and
+# zsh-syntax-highlighting then silently skips installing its hooks.
+zmodload zsh/zle
 [[ -r /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] &&
     source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 
