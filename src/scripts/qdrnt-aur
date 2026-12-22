@@ -5,7 +5,7 @@
 #
 # Packages come prebuilt from the [qdrnt] repo (added by qdrnt-repos), so pacman
 # keeps them updated. Any that the repo can't provide are built from the AUR here:
-#   audioclock, seuil-git, zapfast-bin, parabolic, spicetify-cli,
+#   audioclock, seuil-git, zapfast-bin, spicetify-cli,
 #   gearshift-git, and waywallen-display with the plugin for the installed
 #   desktop (COSMIC:
 #   layer-shell; KDE: plasma-wallpaper-waywallen; GNOME:
@@ -119,7 +119,6 @@ if install_aur seuil-git seuil-git; then
 fi
 
 install_aur zapfast-bin zapfast-bin
-install_aur parabolic parabolic
 install_aur gearshift-git gearshift-git
 setup_spicetify() {
     local user="$1"
