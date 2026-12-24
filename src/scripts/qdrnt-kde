@@ -254,8 +254,7 @@ if ! $glass && has_pkg kwin-effect-rounded-corners-git; then
 fi
 {
     printf '%s\n' "[ModifierOnlyShortcuts]" "Meta=org.kde.krunner,/App,,toggleDisplay"
-    printf '%s\n' "" "[org.kde.kdecoration2]" "BorderSize=NoSides" "BorderSizeAuto=false" \
-        "ShowToolTips=false"
+    printf '%s\n' "" "[org.kde.kdecoration2]" "BorderSize=NoSides" "BorderSizeAuto=false"
     ((${#plugins[@]})) && printf '\n%s\n' "[Plugins]" && printf '%s\n' "${plugins[@]}"
     ((${#blur[@]})) && printf '%s\n' "${blur[@]}"
     ((${#corners[@]})) && printf '%s\n' "${corners[@]}"
