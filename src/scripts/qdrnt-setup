@@ -22,6 +22,14 @@ has_nvidia_gpu() {
     return 1
 }
 
+# --- qdrnt-settings: system defaults for zsh, KDE, MangoHud, disk maintenance --
+# From the repo, or else the copy carried on the ISO. Its pacman hook applies them.
+bundled=/etc/calamares/scripts/qdrnt-settings.pkg.tar.zst
+if ! pacman -S --noconfirm --needed qdrnt-settings; then
+    log "installing qdrnt-settings from the ISO"
+    pacman -U --noconfirm "$bundled" || log "installing qdrnt-settings failed"
+fi
+
 # --- multilib: make sure it stays enabled (Steam, lib32-mangohud, ...) -------
 if grep -q '^#\[multilib\]' /etc/pacman.conf; then
     log "enabling multilib"
@@ -48,9 +56,6 @@ if has_pkg libvirt; then
         mkdir -p /etc/libvirt/qemu/networks/autostart
         ln -sf ../default.xml /etc/libvirt/qemu/networks/autostart/default.xml
     fi
-    # Let virt-manager use the system connection by default
-    mkdir -p /etc/profile.d
-    echo 'export LIBVIRT_DEFAULT_URI="qemu:///system"' > /etc/profile.d/qdrnt-libvirt.sh
     # DHCP/DNS from dnsmasq and routed NAT traffic for the default network.
     # ufw itself is enabled later by gucc@enable_ufw; rules can be added before that.
     if has_pkg ufw; then
@@ -93,23 +98,6 @@ if has_pkg flatpak && has_pkg cosmic-session; then
         io.github.marcelogomes90.cosmic-ext-applet-clip-keep \
         io.github.nwxnw.cosmic-ext-connected \
         || log "flatpak applet install failed, continuing"
-fi
-
-# --- Zen as the default browser ---------------------------------------------
-if has_pkg zen-browser-bin; then
-    log "setting zen as default browser"
-    mkdir -p /etc/xdg
-    cat > /etc/xdg/mimeapps.list <<'EOF'
-[Default Applications]
-x-scheme-handler/http=zen.desktop
-x-scheme-handler/https=zen.desktop
-x-scheme-handler/about=zen.desktop
-x-scheme-handler/unknown=zen.desktop
-text/html=zen.desktop
-application/xhtml+xml=zen.desktop
-EOF
-    mkdir -p /etc/environment.d
-    echo "BROWSER=zen-browser" > /etc/environment.d/90-qdrnt-browser.conf
 fi
 
 # --- Tailscale, LocalSend, profile-sync-daemon -------------------------------
@@ -158,40 +146,25 @@ if has_pkg cachy-update; then
     systemctl --global enable arch-update.timer
 fi
 
-# --- MangoHud: default config for the user and /etc/skel ----------------------
-if has_pkg mangohud && [[ -r /etc/calamares/scripts/MangoHud.conf ]]; then
+# --- MangoHud: the config with a log folder in the user's home ----------------
+mangohud_conf=/usr/share/qdrnt/MangoHud.conf
+if has_pkg mangohud && [[ -r "$mangohud_conf" ]]; then
     log "installing default MangoHud config"
-    mkdir -p /etc/skel/.config/MangoHud
-    grep -v '^output_folder=' /etc/calamares/scripts/MangoHud.conf \
-        > /etc/skel/.config/MangoHud/MangoHud.conf
     home="$(getent passwd "$user" | cut -d: -f6)"
     if [[ -n "$home" && -d "$home" ]]; then
         log_dir="$home/.local/share/goverlay/logs"
         mkdir -p "$home/.config/MangoHud" "$log_dir"
-        sed "s|@OUTPUT_FOLDER@|$log_dir/|" /etc/calamares/scripts/MangoHud.conf \
-            > "$home/.config/MangoHud/MangoHud.conf"
+        sed "s|@OUTPUT_FOLDER@|$log_dir/|" "$mangohud_conf" > "$home/.config/MangoHud/MangoHud.conf"
         chown -R "$user": "$home/.config/MangoHud" "$home/.local/share/goverlay"
     fi
 fi
-
-# --- Rust: ~/.cargo/bin on PATH (rustup, cargo install) ----------------------
-mkdir -p /etc/profile.d
-cat > /etc/profile.d/qdrnt-cargo.sh <<'EOF'
-# qdrnt: binaries from rustup and `cargo install`
-case ":$PATH:" in
-    *":$HOME/.cargo/bin:"*) ;;
-    *) PATH="$HOME/.cargo/bin:$PATH" ;;
-esac
-export PATH
-EOF
 
 # --- zsh: oh-my-zsh + duellj config, default for users created later --------
 if [[ -x /bin/zsh ]]; then
     sed -i 's|^SHELL=.*|SHELL=/bin/zsh|' /etc/default/useradd
 
-    if [[ -r /etc/calamares/scripts/qdrnt.zsh ]]; then
-        log "installing qdrnt zsh config"
-        install -Dm644 /etc/calamares/scripts/qdrnt.zsh /usr/local/share/qdrnt/qdrnt.zsh
+    if [[ -r /usr/share/qdrnt/qdrnt.zsh ]]; then
+        log "writing ~/.zshrc"
         # Plugins picked in the installer. Unexpanded "${gs[...]}" (no selection
         # stored) means "use the qdrnt defaults" from qdrnt.zsh.
         zsh_plugins=()
@@ -202,14 +175,14 @@ if [[ -x /bin/zsh ]]; then
             done
             plugins_line="plugins=(${zsh_plugins[*]})"
         else
-            plugins_line="# plugins=(...)   # unset: qdrnt defaults from /usr/local/share/qdrnt/qdrnt.zsh"
+            plugins_line="# plugins=(...)   # unset: qdrnt defaults from /usr/share/qdrnt/qdrnt.zsh"
         fi
         log "zsh plugins: ${zsh_plugins[*]:-<defaults>}"
         zshrc="# qdrnt: oh-my-zsh (duellj theme). Edit the plugin list, then open a new shell.
 # Available plugins: ls /usr/share/oh-my-zsh/plugins
 ${plugins_line}
 
-source /usr/local/share/qdrnt/qdrnt.zsh
+source /usr/share/qdrnt/qdrnt.zsh
 
 # Your own settings below."
         # Default for new users created later.

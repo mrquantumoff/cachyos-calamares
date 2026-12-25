@@ -10,10 +10,10 @@
 #   desktop (COSMIC:
 #   layer-shell; KDE: plasma-wallpaper-waywallen; GNOME:
 #   gnome-shell-extension-waywallen). The waywallen daemon itself comes from
-#   Flathub (org.waywallen.waywallen). On KDE also the KWin effects that the
-#   qdrnt KDE defaults (qdrnt-kde) turn on: kwin-effects-better-blur-dx, and
-#   kwin-effect-rounded-corners-git if the qdrnt-plasma theme can't be installed.
+#   Flathub (org.waywallen.waywallen). On KDE also the qdrnt-plasma theme and
+#   the kwin-effects-better-blur-dx KWin effect.
 # The KWin effects are always built here: they must match the installed KWin.
+# qdrnt-kwin-effects.service (qdrnt-settings) rebuilds them after KWin updates.
 # A failed build is logged and skipped; it never fails the installation.
 set -u
 
@@ -22,41 +22,11 @@ target_user="${1:-}"
 log() { echo "[qdrnt-aur] $*"; }
 has_pkg() { pacman -Qq "$1" &>/dev/null; }
 
-build_user=qdrnt-aur
-workdir=/var/tmp/qdrnt-aur
-installed_deps=()
+workdir="$(mktemp -d)"
+chmod 755 "$workdir" # the target user reads downloads from it
+trap 'rm -rf "$workdir"' EXIT
 
-cleanup() {
-    # Remove the make dependencies we pulled in, if nothing else needs them now.
-    if ((${#installed_deps[@]})); then
-        mapfile -t orphans < <(pacman -Qdtq 2>/dev/null)
-        remove=()
-        for d in "${installed_deps[@]}"; do
-            for o in "${orphans[@]}"; do [[ "$d" == "$o" ]] && remove+=("$d"); done
-        done
-        ((${#remove[@]})) && pacman -Rns --noconfirm "${remove[@]}" || true
-    fi
-    userdel -r "$build_user" &>/dev/null || true
-    rm -rf "$workdir"
-}
-trap cleanup EXIT
-
-# Missing dependencies are installed as root (the build user has no sudo).
-# `pacman -T` honours provides, so rustup already satisfies rust/cargo.
-install_deps() {
-    local srcinfo="$1" missing pkg
-    # Only the pkgbase section (before the first `pkgname =`): split packages'
-    # own runtime depends are resolved by `pacman -U` for the ones we install.
-    mapfile -t missing < <(
-        sed -n '/^pkgname = /q; s/^\s*\(make\|check\)\?depends = //p' "$srcinfo" | sort -u | xargs -r pacman -T
-    )
-    ((${#missing[@]})) || return 0
-    log "installing build dependencies: ${missing[*]}"
-    pacman -S --noconfirm --needed --asdeps "${missing[@]}" || return 1
-    for pkg in "${missing[@]}"; do
-        installed_deps+=("$(pacman -Qq "${pkg%%[<>=]*}" 2>/dev/null | head -n1)")
-    done
-}
+build_aur() { /usr/lib/qdrnt/aur-install "$@"; }
 
 # install_aur <pkgbase> <pkgname>...   (pkgnames: split packages to install)
 install_aur() {
@@ -79,38 +49,6 @@ install_theme() {
         return 1
     fi
 }
-
-# build_aur <pkgbase> <pkgname>...
-build_aur() {
-    local base="$1"; shift
-    local dir="$workdir/$base"
-    log "building $base"
-    runuser -u "$build_user" -- git clone --depth 1 "https://aur.archlinux.org/${base}.git" "$dir" \
-        || { log "cloning $base failed"; return 1; }
-    install_deps "$dir/.SRCINFO" || { log "dependencies for $base failed"; return 1; }
-    runuser -u "$build_user" -- bash -c "cd '$dir' && makepkg --noconfirm --nocheck" \
-        || { log "building $base failed"; return 1; }
-    local files=() name f
-    for name in "$@"; do
-        for f in "$dir"/"$name"-[0-9r]*.pkg.tar.zst; do
-            [[ -f "$f" && "$(basename "$f")" =~ ^${name}-[^-]+-[^-]+-[^-]+\.pkg\.tar\.zst$ ]] && files+=("$f")
-        done
-    done
-    ((${#files[@]})) || { log "no packages built for $base"; return 1; }
-    pacman -U --noconfirm "${files[@]}" || { log "installing $base failed"; return 1; }
-}
-
-pacman -S --noconfirm --needed base-devel git || { log "base-devel/git unavailable, skipping AUR packages"; exit 0; }
-
-rm -rf "$workdir"
-mkdir -p "$workdir"
-useradd --system --home-dir "$workdir/home" --create-home "$build_user" || { log "useradd failed"; exit 0; }
-chown "$build_user": "$workdir"
-
-# rustup without a toolchain can't build Rust packages: give the build user one.
-if has_pkg rustup; then
-    runuser -u "$build_user" -- rustup default stable >/dev/null || log "rustup toolchain install failed"
-fi
 
 install_aur audioclock audioclock
 
@@ -222,5 +160,9 @@ if has_pkg flatpak; then
     flatpak install --system --noninteractive -y flathub org.waywallen.waywallen \
         || log "waywallen flatpak install failed"
 fi
+
+# Once more, now that everything the defaults depend on is installed: the
+# waywallen Flatpak has no pacman hook.
+/usr/lib/qdrnt/apply || log "applying the qdrnt defaults failed"
 
 exit 0
