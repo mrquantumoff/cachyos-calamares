@@ -75,13 +75,28 @@ if has_nvidia_gpu && has_pkg docker; then
     fi
 fi
 
+# Run a command with the target as the real root of its own mount namespace. The
+# kernel refuses user namespaces inside a chroot, and Flatpak needs one for apps
+# that unpack a download during the install, like Spotify.
+outside_chroot() {
+    # shellcheck disable=SC2016
+    nsenter --target 1 --mount --root --wd=/ unshare --mount --propagation private \
+        bash -euc '
+            cd "$(readlink "/proc/$1/root")"
+            pivot_root . mnt
+            umount --lazy /mnt
+            cd /
+            exec "${@:2}"
+        ' bash "$$" "$@"
+}
+
 # --- Flatpak: add Flathub system-wide and install Spotify --------------------
 if has_pkg flatpak; then
     log "adding flathub"
     if flatpak remote-add --system --if-not-exists flathub \
         https://dl.flathub.org/repo/flathub.flatpakrepo; then
         log "installing Spotify from flathub"
-        flatpak install --system --noninteractive -y flathub com.spotify.Client \
+        outside_chroot flatpak install --system --noninteractive -y flathub com.spotify.Client \
             || log "Spotify flatpak install failed, continuing"
     else
         log "flathub remote failed"
