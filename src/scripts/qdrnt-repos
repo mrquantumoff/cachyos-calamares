@@ -30,4 +30,11 @@ add_repo qdrnt 'https://s3.usequadrant.dev/qdrnt-repo/$arch' \
     D9F8B0DCFE15DE45850A12C7B800BF67068EFFD4 qdrnt-repo.asc
 
 pacman -Sy --noconfirm || log "pacman -Sy failed"
+
+# Only switch once the file is there: pacman refuses to run when an Include is missing.
+if pacman -S --noconfirm --needed qdrnt-mirrorlist; then
+    sed -i 's|^Server = https://s3\.usequadrant\.dev/qdrnt-repo/.*|Include = /etc/pacman.d/qdrnt-mirrorlist|' /etc/pacman.conf
+else
+    log "installing qdrnt-mirrorlist failed, keeping the direct server"
+fi
 exit 0
