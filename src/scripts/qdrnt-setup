@@ -75,6 +75,14 @@ if has_nvidia_gpu && has_pkg docker; then
     fi
 fi
 
+# --- NVIDIA: nvapp, the graphics card settings, from [qdrnt] ------------------
+# Only next to NVIDIA's driver (any package that provides nvidia-utils): on a
+# card that runs on nouveau, the dependency would pull in a driver that can't use it.
+if has_nvidia_gpu && pacman -T nvidia-utils >/dev/null; then
+    log "NVIDIA GPU + driver detected, installing nvapp"
+    pacman -S --noconfirm --needed nvapp || log "nvapp installation failed, continuing"
+fi
+
 # Run a command with the target as the real root of its own mount namespace. The
 # kernel refuses user namespaces inside a chroot, and Flatpak needs one for apps
 # that unpack a download during the install, like Spotify.
