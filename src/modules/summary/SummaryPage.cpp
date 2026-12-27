@@ -53,6 +53,8 @@ SummaryPage::SummaryPage( Config* config, QWidget* parent )
         Calamares::Branding::instance()->windowExpands() ? Qt::ScrollBarAsNeeded : Qt::ScrollBarAlwaysOn );
     m_scrollArea->setFrameStyle( QFrame::NoFrame );
     m_scrollArea->setContentsMargins( 0, 0, 0, 0 );
+    // Show the window behind it, which the desktop theme may frost
+    m_scrollArea->viewport()->setAutoFillBackground( false );
 }
 
 static QLabel*
@@ -67,19 +69,17 @@ createTitleLabel( const QString& text, const QFont& titleFont )
 }
 
 static QLabel*
-createBodyLabel( const QString& text, const QPalette& bodyPalette )
+createBodyLabel( const QString& text )
 {
     QLabel* label = new QLabel;
     label->setObjectName( "summaryItemBody" );
     label->setMargin( Calamares::defaultFontHeight() / 2 );
-    label->setAutoFillBackground( true );
-    label->setPalette( bodyPalette );
     label->setText( text );
     return label;
 }
 
 static QWidget*
-createStepWidget( const QString& description, QWidget* innerWidget, const QPalette& palette )
+createStepWidget( const QString& description, QWidget* innerWidget )
 {
     QWidget* w = new QWidget();
     QHBoxLayout* itemBodyLayout = new QHBoxLayout;
@@ -98,7 +98,7 @@ createStepWidget( const QString& description, QWidget* innerWidget, const QPalet
     }
     else
     {
-        itemBodyCoreLayout->addWidget( createBodyLabel( description, palette ) );
+        itemBodyCoreLayout->addWidget( createBodyLabel( description ) );
     }
 
     return w;
@@ -136,9 +136,6 @@ SummaryPage::buildWidgets( Config* config, SummaryViewStep* viewstep )
     titleFont.setWeight( QFont::Light );
     titleFont.setPointSize( Calamares::defaultFontSize() * 2 );
 
-    QPalette bodyPalette( palette() );
-    bodyPalette.setColor( WindowBackground, palette().window().color().lighter( 108 ) );
-
     const auto* model = config->summaryModel();
     const auto rowCount = model->rowCount();
 
@@ -160,11 +157,12 @@ SummaryPage::buildWidgets( Config* config, SummaryViewStep* viewstep )
         }
 
         m_layout->addWidget( createTitleLabel( title, titleFont ) );
-        m_layout->addWidget( createStepWidget( text, widget, bodyPalette ) );
+        m_layout->addWidget( createStepWidget( text, widget ) );
     }
     m_layout->addStretch();
 
     m_scrollArea->setWidget( m_contentWidget );
+    m_contentWidget->setAutoFillBackground( false );  // setWidget() turned it on
     ensureSize( this, m_scrollArea, viewstep );
 }
 

@@ -353,10 +353,6 @@ PartitionViewStep::createSummaryWidget() const
         mainLayout->addWidget( jobsLabel );
         jobsLabel->setText( jobsLines.join( "<br/>" ) );
         jobsLabel->setMargin( Calamares::defaultFontHeight() / 2 );
-        QPalette pal;
-        pal.setColor( WindowBackground, pal.window().color().lighter( 108 ) );
-        jobsLabel->setAutoFillBackground( true );
-        jobsLabel->setPalette( pal );
     }
     return widget;
 }

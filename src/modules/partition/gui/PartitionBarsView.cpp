@@ -56,6 +56,9 @@ PartitionBarsView::PartitionBarsView( QWidget* parent )
              this,
              [ = ]( const QModelIndex& index ) { cDebug() << "Clicked row" << index.row(); } );
     setMouseTracking( true );
+
+    // Show the window behind it, which the desktop theme may frost
+    viewport()->setAutoFillBackground( false );
 }
 
 PartitionBarsView::~PartitionBarsView() {}
@@ -83,7 +86,6 @@ void
 PartitionBarsView::paintEvent( QPaintEvent* event )
 {
     QPainter painter( viewport() );
-    painter.fillRect( rect(), palette().window() );
     painter.setRenderHint( QPainter::Antialiasing );
 
     QRect partitionsRect = rect();

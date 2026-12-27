@@ -60,6 +60,9 @@ PartitionLabelsView::PartitionLabelsView( QWidget* parent )
     setSelectionMode( QAbstractItemView::SingleSelection );
     this->setObjectName( "partitionLabel" );
     setMouseTracking( true );
+
+    // Show the window behind it, which the desktop theme may frost
+    viewport()->setAutoFillBackground( false );
 }
 
 PartitionLabelsView::~PartitionLabelsView() {}
@@ -87,7 +90,6 @@ PartitionLabelsView::paintEvent( QPaintEvent* event )
     Q_UNUSED( event )
 
     QPainter painter( viewport() );
-    painter.fillRect( rect(), palette().window() );
     painter.setRenderHint( QPainter::Antialiasing );
 
     QRect lRect = labelsRect();
