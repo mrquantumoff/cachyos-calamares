@@ -12,7 +12,8 @@
 #   gnome-shell-extension-waywallen). The waywallen daemon itself comes from
 #   Flathub (org.waywallen.waywallen). On KDE also the qdrnt-plasma theme and
 #   the kwin-effects-better-blur-dx KWin effect.
-# The KWin effects are always built here: they must match the installed KWin.
+# The KWin effects are always built here: they must match the installed KWin. The
+# source of the theme's own (kwin-effects-qdrnt) comes with qdrnt-plasma.
 # qdrnt-kwin-effects.service (qdrnt-settings) rebuilds them after KWin updates.
 # A failed build is logged and skipped; it never fails the installation.
 set -u
@@ -143,7 +144,11 @@ fi
 if has_pkg kwin; then
     build_aur kwin-effects-better-blur-dx kwin-effects-better-blur-dx
     # The theme rounds windows itself; the effect is only for the Breeze fallback.
-    install_theme || build_aur kwin-effect-rounded-corners-git kwin-effect-rounded-corners-git
+    if install_theme; then
+        /usr/lib/qdrnt/kwin-effects || log "building the theme's KWin effects failed, retrying on the next boot"
+    else
+        build_aur kwin-effect-rounded-corners-git kwin-effect-rounded-corners-git
+    fi
 fi
 
 waywallen_pkgs=(waywallen-display)
