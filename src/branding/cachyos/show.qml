@@ -1,137 +1,105 @@
-/* === This file is part of Calamares - <https://calamares.io> ===
- *
- *   SPDX-FileCopyrightText: 2015 Teo Mrnjavac <teo@kde.org>
- *   SPDX-FileCopyrightText: 2018 Adriaan de Groot <groot@kde.org>
- *   SPDX-License-Identifier: GPL-3.0-or-later
- *
- *   Calamares is Free Software: see the License-Identifier above.
- *
- */
+/* SPDX-FileCopyrightText: no
+   SPDX-License-Identifier: GPL-3.0-or-later
 
-import QtQuick 2.15;
-import calamares.slideshow 1.0;
+   Shown while the installer works, in the colours of the desktop's theme.
+*/
 
-Presentation
-{
-    id: presentation
+import io.calamares.ui 1.0
 
-    function nextSlide() {
-        console.log("QML Component (default slideshow) Next slide");
-        presentation.goToNextSlide();
-    }
+import QtQuick
+
+Item {
+    id: show
+
+    property bool activatedInCalamares: false
+    property int current: 0
+    readonly property var slides: [
+        {
+            title: qsTr("Your system is being installed"),
+            text: qsTr("Packages are downloaded as it goes, so this takes a while. You can keep using the live desktop.")
+        },
+        {
+            title: qsTr("CachyOS underneath"),
+            text: qsTr("The installed system uses the repositories, kernels and updates of CachyOS. qdrnt only sets it up for you.")
+        },
+        {
+            title: qsTr("Colours from your wallpaper"),
+            text: qsTr("On KDE Plasma, qdrnt Glass takes its colours from your wallpaper. Change the wallpaper, and windows, icons and panels follow.")
+        },
+        {
+            title: qsTr("Snapshots around every update"),
+            text: qsTr("On Btrfs, a snapshot is made before and after each update. Btrfs Assistant brings an older one back.")
+        },
+        {
+            title: qsTr("Need help?"),
+            text: qsTr("The CachyOS wiki answers most questions: wiki.cachyos.org")
+        }
+    ]
+
+    SystemPalette { id: colors }
 
     Timer {
-        id: advanceTimer
-        interval: 30000
-        running: presentation.activatedInCalamares
+        interval: 20000
+        running: show.activatedInCalamares
         repeat: true
-        onTriggered: nextSlide()
+        onTriggered: show.current = (show.current + 1) % show.slides.length
     }
 
-    Slide {
-        anchors.fill: parent
-        anchors.verticalCenterOffset: 0
+    Repeater {
+        model: show.slides
 
-        Image {
-            id: background1
-            source: "slide1.jxl"
-            width: parent.width; height: parent.height
-            horizontalAlignment: Image.AlignCenter
-            verticalAlignment: Image.AlignTop
-            fillMode: Image.Stretch
-            anchors.fill: parent
+        Column {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 64, 640)
+            spacing: 16
+            opacity: index === show.current ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 400 } }
+
+            Image {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 72
+                height: 72
+                source: "file:/" + Branding.imagePath(Branding.ProductLogo)
+                sourceSize: Qt.size(144, 144)
+            }
+            Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                text: modelData.title
+                color: colors.windowText
+                font.pointSize: 22
+                font.weight: Font.DemiBold
+            }
+            Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                text: modelData.text
+                color: colors.windowText
+                opacity: 0.8
+                font.pointSize: 12
+            }
         }
     }
 
-    Slide {
-        anchors.fill: parent
-        anchors.verticalCenterOffset: 0
+    Row {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 16
+        spacing: 8
 
-        Image {
-            id: background2
-            source: "slide2.jxl"
-            width: parent.width; height: parent.height
-            horizontalAlignment: Image.AlignCenter
-            verticalAlignment: Image.AlignTop
-            fillMode: Image.Stretch
-            anchors.fill: parent
+        Repeater {
+            model: show.slides.length
+
+            Rectangle {
+                width: index === show.current ? 24 : 8
+                height: 8
+                radius: 4
+                color: index === show.current ? colors.highlight : colors.windowText
+                opacity: index === show.current ? 1 : 0.3
+                Behavior on width { NumberAnimation { duration: 200 } }
+            }
         }
-    }
-
-
-    Slide {
-        anchors.fill: parent
-        anchors.verticalCenterOffset: 0
-
-        Image {
-            id: background3
-            source: "slide3.jxl"
-            width: parent.width; height: parent.height
-            horizontalAlignment: Image.AlignCenter
-            verticalAlignment: Image.AlignTop
-            fillMode: Image.Stretch
-            anchors.fill: parent
-        }
-    }
-
-    Slide {
-        anchors.fill: parent
-        anchors.verticalCenterOffset: 0
-
-        Image {
-            id: background4
-            source: "slide4.jxl"
-            width: parent.width; height: parent.height
-            horizontalAlignment: Image.AlignCenter
-            verticalAlignment: Image.AlignTop
-            fillMode: Image.Stretch
-            anchors.fill: parent
-        }
-    }
-
-    Slide {
-        anchors.fill: parent
-        anchors.verticalCenterOffset: 0
-
-        Image {
-            id: background5
-            source: "slide5.jxl"
-            width: parent.width; height: parent.height
-            horizontalAlignment: Image.AlignCenter
-            verticalAlignment: Image.AlignTop
-            fillMode: Image.Stretch
-            anchors.fill: parent
-        }
-    }
-
-    Slide {
-        anchors.fill: parent
-        anchors.verticalCenterOffset: 0
-
-        Image {
-            id: background6
-            source: "slide6.jxl"
-            width: parent.width; height: parent.height
-            horizontalAlignment: Image.AlignCenter
-            verticalAlignment: Image.AlignTop
-            fillMode: Image.Stretch
-            anchors.fill: parent
-        }
-    }
-
-
-    // When this slideshow is loaded as a V1 slideshow, only
-    // activatedInCalamares is set, which starts the timer (see above).
-    //
-    // In V2, also the onActivate() and onLeave() methods are called.
-    // These example functions log a message (and re-start the slides
-    // from the first).
-    function onActivate() {
-        console.log("QML Component (default slideshow) activated");
-        presentation.currentSlide = 0;
-    }
-
-    function onLeave() {
-        console.log("QML Component (default slideshow) deactivated");
     }
 }

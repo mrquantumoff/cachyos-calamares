@@ -46,6 +46,7 @@ SlideshowQML::SlideshowQML( QWidget* parent )
     , m_qmlObject( nullptr )
 {
     m_qmlShow->setObjectName( "qml" );
+    Calamares::setTransparent( m_qmlShow );
 
     Calamares::registerQmlModels();
 

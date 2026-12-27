@@ -21,6 +21,7 @@
 #include <QByteArray>
 #include <QObject>
 #include <QQuickItem>
+#include <QQuickWidget>
 #include <QString>
 #include <QVariant>
 
@@ -212,6 +213,14 @@ qmlSearchNames()
     // clang-format on
 
     return names;
+}
+
+void
+setTransparent( QQuickWidget* widget )
+{
+    // Without this, a QQuickWidget replaces what is behind it, also where it is transparent.
+    widget->setAttribute( Qt::WA_AlwaysStackOnTop );
+    widget->setClearColor( Qt::transparent );
 }
 
 void

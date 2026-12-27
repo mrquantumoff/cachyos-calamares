@@ -1,105 +1,62 @@
-/* Sample of QML progress tree.
-
-   SPDX-FileCopyrightText: 2020 Adriaan de Groot <groot@kde.org>
+/* SPDX-FileCopyrightText: 2020 Adriaan de Groot <groot@kde.org>
    SPDX-FileCopyrightText: 2021 Anke Boersma <demm@kaosx.us>
    SPDX-License-Identifier: GPL-3.0-or-later
 
-
-   The progress tree (actually a list) is generally "vertical" in layout,
-   with the steps going "down", but it could also be a more compact
-   horizontal layout with suitable branding settings.
-
-   This example emulates the layout and size of the widgets progress tree.
+   The steps as a row of pills, in the colours of the desktop's theme.
 */
 
 import io.calamares.ui 1.0
 import io.calamares.core 1.0
 
-import QtQuick 2.3
-import QtQuick.Layouts 1.3
-import QtQuick.Controls 2.15
+import QtQuick
+import QtQuick.Layouts
 
-Rectangle {
-    id: sideBar;
-    color: Branding.styleString( Branding.SidebarBackground );
-    height: 38;
-    width: parent.width;
+Item {
+    id: sideBar
+    height: 52
+
+    SystemPalette { id: colors }
 
     RowLayout {
-        anchors.fill: parent;
-        spacing: 2;
-        
+        anchors.fill: parent
+        anchors.leftMargin: 12
+        anchors.rightMargin: 12
+        spacing: 4
+
         Image {
-            Layout.leftMargin: 12;
-            Layout.rightMargin: 12;
-            Layout.alignment: Qt.AlignCenter;
-            id: logo;
-            width: 30;
-            height: width;  // square
-            source: "file:/" + Branding.imagePath(Branding.ProductLogo);
-            sourceSize.width: width;
-            sourceSize.height: height;
+            Layout.rightMargin: 8
+            Layout.preferredWidth: 28
+            Layout.preferredHeight: 28
+            source: "file:/" + Branding.imagePath(Branding.ProductLogo)
+            sourceSize: Qt.size(56, 56)
         }
 
         Repeater {
             model: ViewManager
+
             Rectangle {
-                Layout.leftMargin: 6;
-                Layout.rightMargin: 6;
-                Layout.fillWidth: true;
-                Layout.alignment: Qt.AlignCenter;
-                height: 32;
-                radius: 6;
-                color: Branding.styleString( index == ViewManager.currentStepIndex ? Branding.SidebarBackgroundCurrent : Branding.SidebarBackground );
+                readonly property bool current: index === ViewManager.currentStepIndex
+
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: 32
+                radius: height / 2
+                color: current ? colors.highlight : "transparent"
+                Behavior on color { ColorAnimation { duration: 150 } }
 
                 Text {
-                    horizontalAlignment: Text.AlignHCenter; 
-                    verticalAlignment: Text.AlignVCenter; 
-                    anchors.verticalCenter: parent.verticalCenter;
-                    anchors.horizontalCenter: parent.horizontalCenter;
-                    x: parent.x + 12;
-                    color: Branding.styleString( index == ViewManager.currentStepIndex ? Branding.SidebarTextCurrent : Branding.SidebarText );
-                    
-                    text: display;
-                    width: parent.width;
-                    wrapMode: Text.WordWrap;
-                    font.weight: (index == ViewManager.currentStepIndex ? Font.Bold : Font.Normal);
-                    font.pointSize : (index == ViewManager.currentStepIndex ? 10 : 9);
+                    anchors.fill: parent
+                    anchors.leftMargin: 8
+                    anchors.rightMargin: 8
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
+                    text: display
+                    color: parent.current ? colors.highlightedText : colors.windowText
+                    opacity: parent.current || index < ViewManager.currentStepIndex ? 1 : 0.65
+                    font.weight: parent.current ? Font.DemiBold : Font.Normal
                 }
             }
         }
-        
-        Item {
-            Layout.fillHeight: true;
-        }
-
-        /*Rectangle {
-            id: debugArea;
-            Layout.rightMargin: (debug.enabled) ? 8 : 0;
-            Layout.bottomMargin: (debug.enabled) ? 18 : 0;
-            Layout.fillWidth: true;
-            Layout.alignment: Qt.AlignCenter;
-            height: 32;
-            //width: parent.width;
-            color: Branding.styleString( debug.enabled ? Branding.SidebarTextHighlight : Branding.SidebarBackground );
-            visible: debug.enabled;
-
-            MouseArea {
-                id: mouseAreaDebug;
-                anchors.fill: parent;
-                cursorShape: Qt.PointingHandCursor;
-                hoverEnabled: true;
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter;
-                    anchors.horizontalCenter: parent.horizontalCenter;
-                    text: qsTr("Debug");
-                    color: Branding.styleString( Branding.SidebarTextSelected );
-                    font.pointSize: 9;
-                }
-
-                onClicked: debug.toggle();
-            }
-        }*/
     }
 }

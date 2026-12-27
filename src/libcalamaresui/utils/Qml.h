@@ -18,6 +18,7 @@
 #include <QDir>
 
 class QQuickItem;
+class QQuickWidget;
 
 namespace Calamares
 {
@@ -57,6 +58,12 @@ UIDLLEXPORT void registerQmlModels();
  * If there is a return value from the QML method, it is logged (but not otherwise used).
  */
 UIDLLEXPORT void callQmlFunction( QQuickItem* qmlObject, const char* method );
+
+/** @brief Lets the window show through where the QML in @p widget paints nothing
+ *
+ * The window may be translucent itself, so it can't be a colour.
+ */
+UIDLLEXPORT void setTransparent( QQuickWidget* widget );
 
 /** @brief Search modes for loading Qml files.
  *

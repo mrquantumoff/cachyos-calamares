@@ -311,6 +311,7 @@ getQmlSidebar( Calamares::DebugWindowManager* debug,
 {
     Calamares::registerQmlModels();
     QQuickWidget* w = new QQuickWidget( parent );
+    Calamares::setTransparent( w );
     if ( debug )
     {
         w->engine()->rootContext()->setContextProperty( "debug", debug );
@@ -331,6 +332,7 @@ getQmlNavigation( Calamares::DebugWindowManager* debug,
 {
     Calamares::registerQmlModels();
     QQuickWidget* w = new QQuickWidget( parent );
+    Calamares::setTransparent( w );
     if ( debug )
     {
         w->engine()->rootContext()->setContextProperty( "debug", debug );
