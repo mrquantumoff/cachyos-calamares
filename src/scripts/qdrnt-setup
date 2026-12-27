@@ -23,11 +23,12 @@ has_nvidia_gpu() {
 }
 
 # --- qdrnt-settings: system defaults for zsh, KDE, MangoHud, disk maintenance --
-# From the repo, or else the copy carried on the ISO. Its pacman hook applies them.
-bundled=/etc/calamares/scripts/qdrnt-settings.pkg.tar.zst
+# From the repo, or else the copies carried on the ISO of it and of qdrnt-freetype,
+# which it depends on. Its pacman hook applies them.
+bundled=(/etc/calamares/scripts/qdrnt-{settings,freetype}.pkg.tar.zst)
 if ! pacman -S --noconfirm --needed qdrnt-settings; then
     log "installing qdrnt-settings from the ISO"
-    pacman -U --noconfirm "$bundled" || log "installing qdrnt-settings failed"
+    pacman -U --noconfirm "${bundled[@]}" || log "installing qdrnt-settings failed"
 fi
 
 # --- multilib: make sure it stays enabled (Steam, lib32-mangohud, ...) -------
