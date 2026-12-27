@@ -10,8 +10,8 @@
 #   desktop (COSMIC: layer-shell; KDE: plasma-wallpaper-waywallen). The waywallen daemon itself comes from
 #   Flathub (org.waywallen.waywallen). On KDE also the qdrnt-plasma theme and
 #   the kwin-effects-better-blur-dx KWin effect.
-# The KWin effects are always built here: they must match the installed KWin. The
-# source of the theme's own (kwin-effects-qdrnt) comes with qdrnt-plasma.
+# KWin effects must match the installed KWin. Better Blur is always built here, the
+# theme's own (kwin-effects-qdrnt) only if the repo's or the ISO's are for another KWin.
 # qdrnt-kwin-effects.service (qdrnt-settings) rebuilds them after KWin updates.
 # A failed build is logged and skipped; it never fails the installation.
 set -u
@@ -36,12 +36,13 @@ install_aur() {
     fi
 }
 
-# The qdrnt Glass Plasma theme: from the repo, or else the copy carried on the ISO.
+# The qdrnt Glass Plasma theme with its KWin effects: from the repo, or else the
+# copies carried on the ISO.
 install_theme() {
-    local bundled=/etc/calamares/scripts/qdrnt-plasma.pkg.tar.zst
+    local bundled=(/etc/calamares/scripts/{qdrnt-plasma,kwin-effects-qdrnt}.pkg.tar.zst)
     if pacman -S --noconfirm --needed qdrnt-plasma 2>/dev/null; then
         log "installed qdrnt-plasma from the repos"
-    elif [[ -f "$bundled" ]] && pacman -U --noconfirm "$bundled"; then
+    elif [[ -f "${bundled[0]}" ]] && pacman -U --noconfirm "${bundled[@]}"; then
         log "installed qdrnt-plasma from the ISO"
     else
         log "installing qdrnt-plasma failed, keeping Breeze"
