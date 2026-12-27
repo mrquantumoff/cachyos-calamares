@@ -415,7 +415,7 @@ insertIf( QBoxLayout* layout,
 }
 
 CalamaresWindow::CalamaresWindow( QWidget* parent )
-    : QWidget( parent )
+    : QMainWindow( parent )
     , m_debugManager( new Calamares::DebugWindowManager( this ) )
     , m_viewManager( nullptr )
 {
@@ -461,20 +461,14 @@ CalamaresWindow::CalamaresWindow( QWidget* parent )
     cDebug() << Logger::SubEntry << "Proposed window size:" << w << h;
     resize( w, h );
 
-    QWidget* baseWidget = this;
+    QWidget* baseWidget = new QWidget( this );
+    setCentralWidget( baseWidget );
     if ( !( branding->imagePath( ImageEntry::ProductWallpaper ).isEmpty() ) )
     {
-        QWidget* label = new QWidget( this );
-        QVBoxLayout* l = new QVBoxLayout;
-        Calamares::unmarginLayout( l );
-        l->addWidget( label );
-        setLayout( l );
-        label->setObjectName( "backgroundWidget" );
-        label->setStyleSheet(
+        baseWidget->setObjectName( "backgroundWidget" );
+        baseWidget->setStyleSheet(
             QStringLiteral( "#backgroundWidget { background-image: url(%1); background-repeat: repeat-xy; }" )
                 .arg( branding->imagePath( ImageEntry::ProductWallpaper ) ) );
-
-        baseWidget = label;
     }
 
     m_viewManager = Calamares::ViewManager::instance( baseWidget );

@@ -43,14 +43,6 @@ BootInfoWidget::BootInfoWidget( QWidget* parent )
     m_bootLabel->setMinimumWidth( fm.boundingRect( "BIOS" ).width() + Calamares::defaultFontHeight() / 2 );
     m_bootLabel->setAlignment( Qt::AlignCenter );
 
-    QPalette palette;
-    palette.setBrush( WindowText, QColor( "#4D4D4D" ) );  //dark grey
-
-    m_bootIcon->setAutoFillBackground( true );
-    m_bootLabel->setAutoFillBackground( true );
-    m_bootIcon->setPalette( palette );
-    m_bootLabel->setPalette( palette );
-
     CALAMARES_RETRANSLATE( retranslateUi(); );
 }
 

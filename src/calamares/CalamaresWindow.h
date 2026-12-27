@@ -11,7 +11,7 @@
 #ifndef CALAMARESWINDOW_H
 #define CALAMARESWINDOW_H
 
-#include <QWidget>
+#include <QMainWindow>
 
 #include <memory>
 
@@ -24,7 +24,7 @@ class ViewManager;
 /**
  * @brief The CalamaresWindow class represents the main window of the Calamares UI.
  */
-class CalamaresWindow : public QWidget
+class CalamaresWindow : public QMainWindow
 {
     Q_OBJECT
 public:

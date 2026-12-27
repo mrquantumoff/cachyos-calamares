@@ -45,14 +45,6 @@ DeviceInfoWidget::DeviceInfoWidget( QWidget* parent )
     m_ptLabel->setMinimumWidth( fm.boundingRect( "Amiga" ).width() + Calamares::defaultFontHeight() / 2 );
     m_ptLabel->setAlignment( Qt::AlignCenter );
 
-    QPalette palette;
-    palette.setBrush( WindowText, QColor( "#4D4D4D" ) );  //dark grey
-
-    m_ptIcon->setAutoFillBackground( true );
-    m_ptLabel->setAutoFillBackground( true );
-    m_ptIcon->setPalette( palette );
-    m_ptLabel->setPalette( palette );
-
     CALAMARES_RETRANSLATE_SLOT( &DeviceInfoWidget::retranslateUi );
 }
 
