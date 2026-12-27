@@ -7,9 +7,7 @@
 # keeps them updated. Any that the repo can't provide are built from the AUR here:
 #   audioclock, seuil-git, zapfast-bin, spicetify-cli,
 #   gearshift-git, and waywallen-display with the plugin for the installed
-#   desktop (COSMIC:
-#   layer-shell; KDE: plasma-wallpaper-waywallen; GNOME:
-#   gnome-shell-extension-waywallen). The waywallen daemon itself comes from
+#   desktop (COSMIC: layer-shell; KDE: plasma-wallpaper-waywallen). The waywallen daemon itself comes from
 #   Flathub (org.waywallen.waywallen). On KDE also the qdrnt-plasma theme and
 #   the kwin-effects-better-blur-dx KWin effect.
 # The KWin effects are always built here: they must match the installed KWin. The
@@ -154,9 +152,6 @@ fi
 waywallen_pkgs=(waywallen-display)
 if has_pkg plasma-workspace; then
     waywallen_pkgs+=(plasma-wallpaper-waywallen)
-fi
-if has_pkg gnome-shell; then
-    waywallen_pkgs+=(gnome-shell-extension-waywallen)
 fi
 install_aur waywallen-display "${waywallen_pkgs[@]}"
 
