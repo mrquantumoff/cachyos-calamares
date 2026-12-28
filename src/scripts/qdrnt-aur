@@ -8,10 +8,9 @@
 #   audioclock, seuil-git, zapfast-bin, spicetify-cli,
 #   gearshift-git, and waywallen-display with the plugin for the installed
 #   desktop (COSMIC: layer-shell; KDE: plasma-wallpaper-waywallen). The waywallen daemon itself comes from
-#   Flathub (org.waywallen.waywallen). On KDE also the qdrnt-plasma theme and
-#   the kwin-effects-better-blur-dx KWin effect.
-# KWin effects must match the installed KWin. Better Blur is always built here, the
-# theme's own (kwin-effects-qdrnt) only if the repo's or the ISO's are for another KWin.
+#   Flathub (org.waywallen.waywallen). On KDE also the qdrnt-plasma theme.
+# Its KWin effects (kwin-effects-qdrnt, with Better Blur DX and Rounded Corners) must match
+# the installed KWin: they are built here if the repo's or the ISO's are for another one.
 # qdrnt-kwin-effects.service (qdrnt-settings) rebuilds them after KWin updates.
 # A failed build is logged and skipped; it never fails the installation.
 set -u
@@ -141,12 +140,8 @@ if install_aur spicetify-cli spicetify-cli; then
 fi
 
 if has_pkg kwin; then
-    build_aur kwin-effects-better-blur-dx kwin-effects-better-blur-dx
-    # The theme rounds windows itself; the effect is only for the Breeze fallback.
     if install_theme; then
         /usr/lib/qdrnt/kwin-effects || log "building the theme's KWin effects failed, retrying on the next boot"
-    else
-        build_aur kwin-effect-rounded-corners-git kwin-effect-rounded-corners-git
     fi
 fi
 
