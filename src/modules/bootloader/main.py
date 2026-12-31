@@ -831,7 +831,9 @@ def update_limine_config(efi_directory, installation_root_path, fw_type):
     with open(limine_entry_config_path, 'w') as limine_entry_config:
         limine_entry_config.write(f'ESP_PATH="{efi_directory}"\n')
         limine_entry_config.write(f'KERNEL_CMDLINE[default]+="{kernel_params}"\n')
-        limine_entry_config.write(f'BOOT_ORDER="*, *lts, *fallback, Snapshots"\n')
+        # qdrnt: the first kernel is the default. The EAC one lacks the drivers of some
+        # machines, and qdrnt-eac gives it an entry of its own.
+        limine_entry_config.write(f'BOOT_ORDER="*, *lts, *eac, *fallback, Snapshots"\n')
 
 def install_limine(efi_directory, fw_type):
     """

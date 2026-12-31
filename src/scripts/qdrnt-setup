@@ -158,6 +158,31 @@ if has_pkg limine-snapper-sync; then
     systemctl enable limine-snapper-sync.service
 fi
 
+# --- Recovery image ------------------------------------------------------------
+# Its pacman hook looks for the ESP in fstab, which is only written after the packages.
+# systemd-boot lists it first, and boots that until something else was booted once.
+sdboot_default() {
+    local conf=/boot/loader/loader.conf entry=linux-cachyos.conf
+    local var=/sys/firmware/efi/efivars/LoaderEntryLastBooted-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+    grep -q '^default @saved' "$conf" 2>/dev/null || return 0
+    [[ -e "/boot/loader/entries/$entry" ]] || entry="$(cd /boot/loader/entries && ls -- *.conf | head -n1)"
+    [[ -n "$entry" ]] || return 1
+    [[ ! -e "$var" ]] || { chattr -i "$var"; rm -f "$var"; }
+    { printf '\x07\0\0\0'; printf '%s\0' "$entry" | iconv -t UTF-16LE; } > "$scratch" \
+        && cat "$scratch" > "$var" && return 0
+    log "the firmware does not store the default entry, setting it in loader.conf"
+    sed -i "s/^default @saved/default $entry/" "$conf"
+}
+if has_pkg cachyos-recovery; then
+    if [[ -e /boot/EFI/refind/refind.conf ]]; then
+        log "leaving the recovery image out, rEFInd might boot it by default"
+    elif scratch="$(mktemp)" && sdboot_default; then
+        log "installing the recovery image"
+        /usr/share/libalpm/scripts/cachyos-recovery-installer install || log "installing the recovery image failed"
+        rm -f "$scratch"
+    fi
+fi
+
 # --- AppArmor, system tuning and update notifier ------------------------------
 # AppArmor only starts on boot entries whose lsm= lists it: the normal entries
 # do (bootloader kernelParams), the EAC entry sets its own lsm= without it.
