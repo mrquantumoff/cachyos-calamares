@@ -122,7 +122,8 @@ def run():
         base_packages += ["systemd-boot-manager"]
 
     # qdrnt: the CachyOS-signed Easy Anti-Cheat kernel next to the regular ones.
-    # CachyOS supports it with systemd-boot, Limine and rEFInd on UEFI; the boot
+    # Only with systemd-boot, Limine and rEFInd on UEFI: eac-setup supports GRUB
+    # experimentally, and the user can run it later. The boot
     # entry is written by the qdrnt-eac script after the bootloader is installed.
     install_eac = (libcalamares.utils.get_target_platform() != "handheld"
                    and os.path.isdir("/sys/firmware/efi")

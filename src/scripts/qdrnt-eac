@@ -4,8 +4,8 @@
 # Usage: qdrnt-eac <bootloader>   (packagechooser_bootloader: systemd-boot, limine, refind, refind-ai)
 #
 # pacstrap installs linux-cachyos-eac and the CachyOS-signed systemd-boot on
-# UEFI with systemd-boot, Limine or rEFInd (GRUB is not supported by CachyOS's
-# EAC setup). This script
+# UEFI with systemd-boot, Limine or rEFInd (eac-setup supports GRUB only
+# experimentally, so that is left to it). This script
 #   - installs the EAC module packages that match the drivers chwd picked,
 #   - writes the "CachyOS (EAC)" boot entry the way eac-setup does
 #     (https://wiki.cachyos.org/configuration/easy_anti_cheat/),
@@ -85,7 +85,9 @@ fi
 if [[ "$(cat /sys/class/tpm/tpm0/tpm_version_major 2>/dev/null)" != 2 ]]; then
     no_default+=("no TPM 2.0")
 fi
-if [[ ! -e /sys/firmware/acpi/tables/DMAR && ! -e /sys/firmware/acpi/tables/IVRS ]]; then
+# The kernel numbers them (DMAR1, DMAR2) when there is more than one.
+if ! compgen -G '/sys/firmware/acpi/tables/DMAR*' >/dev/null \
+    && ! compgen -G '/sys/firmware/acpi/tables/IVRS*' >/dev/null; then
     no_default+=("IOMMU disabled in the firmware")
 fi
 
