@@ -89,7 +89,7 @@ fi
 # that unpack a download during the install, like Spotify.
 outside_chroot() {
     # shellcheck disable=SC2016
-    nsenter --target 1 --mount --root --wd=/ unshare --mount --propagation private \
+    timeout 1200 nsenter --target 1 --mount --root --wd=/ unshare --mount --propagation private \
         bash -euc '
             cd "$(readlink "/proc/$1/root")"
             pivot_root . mnt
@@ -112,10 +112,12 @@ if has_pkg flatpak; then
     fi
 fi
 
-# --- COSMIC applets from Flathub ---------------------------------------------
+# --- COSMIC applets from System76's remote, their runtimes from Flathub ------
 if has_pkg flatpak && has_pkg cosmic-session; then
-    log "installing COSMIC applets from flathub"
-    flatpak install --system --noninteractive -y flathub \
+    log "installing COSMIC applets"
+    flatpak remote-add --system --if-not-exists cosmic \
+        https://apt.pop-os.org/cosmic/cosmic.flatpakrepo || log "cosmic remote failed"
+    timeout 1200 flatpak install --system --noninteractive -y cosmic \
         com.github.codevardhan.caffeine-applet \
         com.vintagetechie.CosmicExtAppletCargoWatch \
         io.github.DrakRosmann.CosmicExtAppletDynamicIsland \
@@ -137,6 +139,13 @@ fi
 if has_pkg profile-sync-daemon; then
     log "enabling profile-sync-daemon for all users"
     systemctl --global enable psd.service
+fi
+
+# --- pkgfile: the database behind zsh's command-not-found plugin ---------------
+if has_pkg pkgfile; then
+    log "enabling pkgfile updates"
+    systemctl enable pkgfile-update.timer
+    timeout 300 pkgfile --update || log "pkgfile --update failed, the timer tries again"
 fi
 
 # --- Snapshots (Snapper + Limine sync) ----------------------------------------
@@ -177,9 +186,10 @@ if has_pkg mangohud && [[ -r "$mangohud_conf" ]]; then
     home="$(getent passwd "$user" | cut -d: -f6)"
     if [[ -n "$home" && -d "$home" ]]; then
         log_dir="$home/.local/share/goverlay/logs"
-        mkdir -p "$home/.config/MangoHud" "$log_dir"
+        # as the user, who must own ~/.local too
+        runuser -u "$user" -- mkdir -p "$home/.config/MangoHud" "$log_dir"
         sed "s|@OUTPUT_FOLDER@|$log_dir/|" "$mangohud_conf" > "$home/.config/MangoHud/MangoHud.conf"
-        chown -R "$user": "$home/.config/MangoHud" "$home/.local/share/goverlay"
+        chown "$user": "$home/.config/MangoHud/MangoHud.conf"
     fi
 fi
 
