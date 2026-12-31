@@ -24,7 +24,7 @@ workdir="$(mktemp -d)"
 chmod 755 "$workdir" # the target user reads downloads from it
 trap 'rm -rf "$workdir"' EXIT
 
-build_aur() { /usr/lib/qdrnt/aur-install "$@"; }
+build_aur() { timeout 2400 /usr/lib/qdrnt/aur-install "$@"; }
 
 # install_aur <pkgbase> <pkgname>...   (pkgnames: split packages to install)
 install_aur() {
@@ -96,7 +96,7 @@ setup_spicetify() {
 
     # Spicetify Marketplace (latest release)
     local mp_zip="$workdir/marketplace.zip"
-    if curl -fsSL -o "$mp_zip" \
+    if curl -fsSL --max-time 120 -o "$mp_zip" \
         https://github.com/spicetify/marketplace/releases/latest/download/marketplace.zip; then
         chmod 644 "$mp_zip"
         runuser -u "$user" -- bsdtar --strip-components=1 -xf "$mp_zip" \
@@ -110,14 +110,14 @@ setup_spicetify() {
 
     # Latest versions of user's Spicetify extensions (Beautiful Lyrics, Spicy Lyrics)
     local exts=()
-    if curl -fsSL -o "$spicetify_cfg/Extensions/beautiful-lyrics.mjs" \
+    if curl -fsSL --max-time 120 -o "$spicetify_cfg/Extensions/beautiful-lyrics.mjs" \
         https://raw.githubusercontent.com/surfbryce/beautiful-lyrics/main/Extension/Builds/Release/beautiful-lyrics.mjs; then
         chown "$user": "$spicetify_cfg/Extensions/beautiful-lyrics.mjs"
         exts+=(beautiful-lyrics.mjs)
     else
         log "downloading beautiful-lyrics failed, continuing"
     fi
-    if curl -fsSL -o "$spicetify_cfg/Extensions/spicy-lyrics.mjs" \
+    if curl -fsSL --max-time 120 -o "$spicetify_cfg/Extensions/spicy-lyrics.mjs" \
         https://raw.githubusercontent.com/Spikerko/spicy-lyrics/main/builds/spicy-lyrics.mjs; then
         chown "$user": "$spicetify_cfg/Extensions/spicy-lyrics.mjs"
         exts+=(spicy-lyrics.mjs)
@@ -141,7 +141,7 @@ fi
 
 if has_pkg kwin; then
     if install_theme; then
-        /usr/lib/qdrnt/kwin-effects || log "building the theme's KWin effects failed, retrying on the next boot"
+        timeout 2400 /usr/lib/qdrnt/kwin-effects || log "building the theme's KWin effects failed, retrying on the next boot"
     fi
 fi
 
@@ -153,12 +153,20 @@ install_aur waywallen-display "${waywallen_pkgs[@]}"
 
 if has_pkg flatpak; then
     log "installing the waywallen daemon from flathub"
-    flatpak install --system --noninteractive -y flathub org.waywallen.waywallen \
+    timeout 1200 flatpak install --system --noninteractive -y flathub org.waywallen.waywallen \
         || log "waywallen flatpak install failed"
 fi
 
 # Once more, now that everything the defaults depend on is installed: the
 # waywallen Flatpak has no pacman hook.
 /usr/lib/qdrnt/apply || log "applying the qdrnt defaults failed"
+
+# Repos that qdrnt-repos could not reach.
+later=/etc/calamares/scripts/qdrnt-repos.later
+if [[ -s "$later" ]]; then
+    log "adding the repos that were left out"
+    cat "$later" >> /etc/pacman.conf
+    rm -f "$later"
+fi
 
 exit 0

@@ -4,23 +4,34 @@
 # can install from them.
 #   [cidercollective]: Cider (https://repo.cider.sh/arch)
 #   [qdrnt]: the AUR packages qdrnt installs, prebuilt (repo/aur-packages in qdrnt-linux)
+# One dead repo makes every `pacman -Sy` fail, and with it the installation. So a repo
+# that can't be reached is left out until qdrnt-aur is done, which adds it from $later.
 set -u
+
+later=/etc/calamares/scripts/qdrnt-repos.later
 
 log() { echo "[qdrnt-repos] $*"; }
 
 # add_repo <name> <server> <key fingerprint> <key file>
 add_repo() {
     local name="$1" server="$2" key="$3" keyfile="/etc/calamares/scripts/$4"
-    if ! grep -qxF "[$name]" /etc/pacman.conf; then
+    local block config
+    ! grep -qxF "[$name]" /etc/pacman.conf || return 0
+    if ! { pacman-key --add "$keyfile" && pacman-key --lsign-key "$key"; }; then
+        log "importing the [$name] key failed, leaving the repo out"
+        return
+    fi
+    block="$(printf '\n[%s]\nSigLevel = Required TrustedOnly\nServer = %s' "$name" "$server")"
+    config="$(mktemp)"
+    printf '[options]\nArchitecture = auto\n%s\n' "$block" > "$config"
+    if timeout 120 pacman --config "$config" -Sy --noconfirm; then
         log "adding [$name]"
-        printf '\n[%s]\nSigLevel = Required TrustedOnly\nServer = %s\n' "$name" "$server" >> /etc/pacman.conf
-    fi
-    if [[ -r "$keyfile" ]]; then
-        pacman-key --add "$keyfile" && pacman-key --lsign-key "$key" \
-            || log "importing the [$name] key failed"
+        printf '%s\n' "$block" >> /etc/pacman.conf
     else
-        log "missing $keyfile"
+        log "[$name] can't be reached, adding it after the installation"
+        printf '%s\n' "$block" >> "$later"
     fi
+    rm -f "$config"
 }
 
 add_repo cidercollective https://repo.cider.sh/arch \

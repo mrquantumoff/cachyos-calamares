@@ -210,7 +210,6 @@
   critical: true
   packages:
     - zen-browser-bin
-    - cider
     - telegram-desktop
     - discord
     - zed
@@ -246,6 +245,14 @@
     - otf-fira-mono
     - otf-fira-sans
     - otf-firamono-nerd
+# From a third party's repo, so it is not critical.
+- name: "Cider"
+  description: "Client for Apple Music"
+  hidden: false
+  selected: true
+  critical: false
+  packages:
+    - cider
 - name: "qdrnt creative"
   description: "GIMP, Krita, Kdenlive, Audacity and mpv"
   hidden: false
