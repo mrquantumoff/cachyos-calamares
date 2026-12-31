@@ -15,7 +15,7 @@ log() { echo "[qdrnt-repos] $*"; }
 # add_repo <name> <server> <key fingerprint> <key file>
 add_repo() {
     local name="$1" server="$2" key="$3" keyfile="/etc/calamares/scripts/$4"
-    local block config
+    local block config db
     ! grep -qxF "[$name]" /etc/pacman.conf || return 0
     if ! { pacman-key --add "$keyfile" && pacman-key --lsign-key "$key"; }; then
         log "importing the [$name] key failed, leaving the repo out"
@@ -23,15 +23,18 @@ add_repo() {
     fi
     block="$(printf '\n[%s]\nSigLevel = Required TrustedOnly\nServer = %s' "$name" "$server")"
     config="$(mktemp)"
+    # Its own database: a pacman stopped by the timeout leaves its lock behind.
+    db="$(mktemp -d)"
+    chmod 755 "$db"
     printf '[options]\nArchitecture = auto\n%s\n' "$block" > "$config"
-    if timeout 120 pacman --config "$config" -Sy --noconfirm; then
+    if timeout 120 pacman --config "$config" --dbpath "$db" -Sy --noconfirm; then
         log "adding [$name]"
         printf '%s\n' "$block" >> /etc/pacman.conf
     else
         log "[$name] can't be reached, adding it after the installation"
         printf '%s\n' "$block" >> "$later"
     fi
-    rm -f "$config"
+    rm -rf "$config" "$db"
 }
 
 add_repo cidercollective https://repo.cider.sh/arch \

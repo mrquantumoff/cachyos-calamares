@@ -24,7 +24,21 @@ workdir="$(mktemp -d)"
 chmod 755 "$workdir" # the target user reads downloads from it
 trap 'rm -rf "$workdir"' EXIT
 
-build_aur() { timeout 2400 /usr/lib/qdrnt/aur-install "$@"; }
+# limited <command...>: stop a build that hangs, and clear what it leaves behind.
+limited() {
+    local status
+    timeout -k 30 2400 "$@"
+    status=$?
+    if ((status == 124 || status == 137)); then
+        log "$1 took too long"
+        pgrep -x pacman >/dev/null || rm -f /var/lib/pacman/db.lck
+        userdel -r qdrnt-aur &>/dev/null
+        rm -rf /var/tmp/qdrnt-aur.*
+    fi
+    return "$status"
+}
+
+build_aur() { limited /usr/lib/qdrnt/aur-install "$@"; }
 
 # install_aur <pkgbase> <pkgname>...   (pkgnames: split packages to install)
 install_aur() {
@@ -141,7 +155,7 @@ fi
 
 if has_pkg kwin; then
     if install_theme; then
-        timeout 2400 /usr/lib/qdrnt/kwin-effects || log "building the theme's KWin effects failed, retrying on the next boot"
+        limited /usr/lib/qdrnt/kwin-effects || log "building the theme's KWin effects failed, retrying on the next boot"
     fi
 fi
 
