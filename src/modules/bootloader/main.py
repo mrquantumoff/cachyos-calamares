@@ -689,6 +689,20 @@ def run_grub_install(fw_type, partitions, efi_directory, install_hybrid_grub):
                                    boot_loader_install_path])
 
 
+def ensure_efivars():
+    """
+    The mount job puts efivarfs in the target, but it was seen to be gone by now.
+    Without it no boot entry can be written.
+    """
+    sys_directory = libcalamares.globalstorage.value("rootMountPoint") + "/sys"
+    efivars = sys_directory + "/firmware/efi/efivars"
+    if os.path.ismount(efivars) or not os.path.isdir("/sys/firmware/efi/efivars"):
+        return
+    libcalamares.utils.warning(f"{efivars} is not mounted, mounting it again")
+    if not os.path.isdir(efivars):
+        subprocess.run(["mount", "-t", "sysfs", "sys", sys_directory])
+    subprocess.run(["mount", "-t", "efivarfs", "efivarfs", efivars])
+
 def show_broken_uefi_warning():
     libcalamares.utils.show_warning(
         "Bootloader installation partially broken",
@@ -1118,6 +1132,9 @@ def prepare_bootloader(fw_type, install_hybrid_grub):
         return None
 
     efi_directory = libcalamares.globalstorage.value("efiSystemPartition")
+
+    if fw_type == "efi":
+        ensure_efivars()
 
     if efi_boot_loader == "clr-boot-manager":
         if fw_type != "efi":

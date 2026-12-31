@@ -209,10 +209,17 @@ mount( const std::string& device_path,
 Python::Object
 show_warning( const std::string& title, const std::string& description )
 {
-    QMessageBox::warning( 0,
-                         QString::fromStdString( title ),
-                         QString::fromStdString( description ),
-                         QMessageBox::Ok );
+    // Jobs run in a thread of their own, where creating a window crashes. The job goes on
+    // while the message is shown.
+    QMetaObject::invokeMethod(
+        QCoreApplication::instance(),
+        [ title = QString::fromStdString( title ), description = QString::fromStdString( description ) ]
+        {
+            auto* box = new QMessageBox( QMessageBox::Warning, title, description, QMessageBox::Ok );
+            box->setAttribute( Qt::WA_DeleteOnClose );
+            box->show();
+        },
+        Qt::QueuedConnection );
     return Python::None();
 }
 
