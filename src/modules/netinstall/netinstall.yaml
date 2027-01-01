@@ -265,11 +265,12 @@
     - audacity
     - mpv
 - name: "qdrnt office"
-  description: "Euro-Office and LibreOffice Fresh"
+  description: "Tokamak Office, Euro-Office and LibreOffice Fresh"
   hidden: false
   selected: true
   critical: true
   packages:
+    - tokamak-office
     - euro-office-bin
     - libreoffice-fresh
 - name: "qdrnt containers"
